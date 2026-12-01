@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension name="exp_app_store">
-  <file name=".gitignore" md5sum="70267951fb9c4678e7ad14d7826ed96e"/>
+  <file name=".gitignore" md5sum="90d514a27af89f95fb8e7a110f3b0d40"/>
   <file name="LICENSE" md5sum="570a9b3749dd0463a1778803b12a6dce"/>
   <file name="README.md" md5sum="1f030b0e48b705f9f576c4220e4dc70c"/>
   <file name="bin" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
@@ -113,7 +113,4 @@
   <file name="LibraryAndUpdatesTest.php" path="/tests/unit" md5sum="604abc7dd545c4f1134255694836090a"/>
   <file name="PackagistSourceTest.php" path="/tests/unit" md5sum="0a43145725aafd0e8bceedfc1a075b04"/>
   <file name="RunSpecTest.php" path="/tests/unit" md5sum="de565212393698d920b658007933099a"/>
-  <file name="var" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
-  <file name="log" path="/var" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
-  <file name="storage.log" path="/var/log" md5sum="7a15ed30c491ae798ca26cee69a0af01"/>
 </extension>
