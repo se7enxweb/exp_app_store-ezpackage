@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension name="exp_app_store">
+  <file name=".gitignore" md5sum="70267951fb9c4678e7ad14d7826ed96e"/>
+  <file name="LICENSE" md5sum="570a9b3749dd0463a1778803b12a6dce"/>
+  <file name="README.md" md5sum="1f030b0e48b705f9f576c4220e4dc70c"/>
+  <file name="bin" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="php" path="/bin" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="appstore.php" path="/bin/php" md5sum="0a2031874f87c1e3dda82fa17c1a966c"/>
+  <file name="classes" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="classes.php" path="/classes" md5sum="bd9b0d3ebe6add01fe62f5f94bb62efe"/>
+  <file name="expappstore.php" path="/classes" md5sum="ad47ea57f11f03ce85e1f47a89bf4fc3"/>
+  <file name="expappstoreapply.php" path="/classes" md5sum="06f66412c031e2e6e1ee39dd9fe5353f"/>
+  <file name="expappstorecatalog.php" path="/classes" md5sum="f9afb39ec24a9f56633cde429af51c40"/>
+  <file name="expappstorecomposerrepositorysource.php" path="/classes" md5sum="be972b06d1cb5416406e976c5d3e37ff"/>
+  <file name="expappstoregithub.php" path="/classes" md5sum="c82106511fe73705b25514374ca4d868"/>
+  <file name="expappstorehttp.php" path="/classes" md5sum="78d68c60a6af700352039387d748066b"/>
+  <file name="expappstoreinstaller.php" path="/classes" md5sum="214c1639b05b586e38209f37888e9ebc"/>
+  <file name="expappstorelibrary.php" path="/classes" md5sum="06750d3110518e426e578220374e58dc"/>
+  <file name="expappstorenodes.php" path="/classes" md5sum="cbe857cff3931eafa253f4729ec37f5b"/>
+  <file name="expappstorepackagistsource.php" path="/classes" md5sum="32bf16259315f70d4fc19568e19f66de"/>
+  <file name="expappstorequeuehandler.php" path="/classes" md5sum="1f5e7cc0104715c62e8bca24867c2d0b"/>
+  <file name="expappstorerefresh.php" path="/classes" md5sum="7df551ec8ff3fe4ecfe3106e470746af"/>
+  <file name="expappstorerun.php" path="/classes" md5sum="def4f3ed7c55b70530c10e7ef7f5e1d8"/>
+  <file name="expappstoresource.php" path="/classes" md5sum="acd0991700c2fed5595bef1ebff18a1c"/>
+  <file name="expappstoresources.php" path="/classes" md5sum="f2cc212b2c7947d8a2f1615a1d07c23e"/>
+  <file name="expappstoreupdates.php" path="/classes" md5sum="05746fb6b8d032d3f6357c160fdefa22"/>
+  <file name="composer.json" md5sum="e75ec4d50acba9242049314288d2ad3a"/>
+  <file name="design" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="standard" path="/design" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="javascript" path="/design/standard" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="appstore.js" path="/design/standard/javascript" md5sum="5a576368dfbbf52dd23497f540782ebb"/>
+  <file name="stylesheets" path="/design/standard" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="modules" path="/design/standard/stylesheets" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="appstore.css" path="/design/standard/stylesheets/modules" md5sum="713af03a336abca9266682c9141e890b"/>
+  <file name="templates" path="/design/standard" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="appstore" path="/design/standard/templates" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="page.tpl" path="/design/standard/templates/appstore" md5sum="0bccf9f6cf7e825700d947f36a0ed2b8"/>
+  <file name="pages" path="/design/standard/templates/appstore" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="app-detail.tpl" path="/design/standard/templates/appstore/pages" md5sum="2a388e9f06703a612b547865e78b530e"/>
+  <file name="categories.tpl" path="/design/standard/templates/appstore/pages" md5sum="197f21e9442ce4271c38b77b47dd055d"/>
+  <file name="develop.tpl" path="/design/standard/templates/appstore/pages" md5sum="4420e846fad5da8702815edbdc98ecb7"/>
+  <file name="discover.tpl" path="/design/standard/templates/appstore/pages" md5sum="09ac8a56da893918e0fa564a525e995a"/>
+  <file name="downloads.tpl" path="/design/standard/templates/appstore/pages" md5sum="7789c7617763d713d5210e2a45558a55"/>
+  <file name="history-detail.tpl" path="/design/standard/templates/appstore/pages" md5sum="116a40071afd7db3eaeb1fe516d0d2a6"/>
+  <file name="history.tpl" path="/design/standard/templates/appstore/pages" md5sum="ae62ec53cffc5dcb82d4a43297c1bc8e"/>
+  <file name="information.tpl" path="/design/standard/templates/appstore/pages" md5sum="392d48f64ae4ded9769e4c51ff9d6612"/>
+  <file name="library.tpl" path="/design/standard/templates/appstore/pages" md5sum="b197c9f1d520782ec0db089cfec2d16e"/>
+  <file name="search.tpl" path="/design/standard/templates/appstore/pages" md5sum="ace587aab28f560e364596766ee54768"/>
+  <file name="sources.tpl" path="/design/standard/templates/appstore/pages" md5sum="95fac4d001aebf8ce99a4887a485ebc7"/>
+  <file name="updates.tpl" path="/design/standard/templates/appstore/pages" md5sum="f2390f364ea710298cbf84c0a791f352"/>
+  <file name="parts" path="/design/standard/templates/appstore" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="app_card.tpl" path="/design/standard/templates/appstore/parts" md5sum="39a4fc30d8b5bcc52fa9855b4dafff59"/>
+  <file name="app_link.tpl" path="/design/standard/templates/appstore/parts" md5sum="797d64be3b44d4d9191ba01965a574ab"/>
+  <file name="grid.tpl" path="/design/standard/templates/appstore/parts" md5sum="79e975aadab0b3f47a7141c5f6e8af8d"/>
+  <file name="pager.tpl" path="/design/standard/templates/appstore/parts" md5sum="d404c2371b9b13423f9488e2924937ee"/>
+  <file name="run_status.tpl" path="/design/standard/templates/appstore/parts" md5sum="94f0282a6734cc0fb116aa1420d63645"/>
+  <file name="shelf.tpl" path="/design/standard/templates/appstore/parts" md5sum="f074152a84a5e2767373d4c42a358b36"/>
+  <file name="state.tpl" path="/design/standard/templates/appstore/parts" md5sum="008f9113e1937bc0ec4a0d1d7176df95"/>
+  <file name="tile.tpl" path="/design/standard/templates/appstore/parts" md5sum="a5f77044df98eb13b5f3514de1f27ec6"/>
+  <file name="doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="ARCHITECTURE.md" path="/doc" md5sum="6229fa85daa1cb2d415515544a35a8f4"/>
+  <file name="CHANGELOG.md" path="/doc" md5sum="ba80bbf6cc1d7e49b9d4472279b98621"/>
+  <file name="COMMAND_LINE.md" path="/doc" md5sum="2d293a29fb1f5343feb439a148db9a25"/>
+  <file name="CONFIGURATION.md" path="/doc" md5sum="0a4260cef9826b65a45a4c20e9bd0735"/>
+  <file name="INSTALL.md" path="/doc" md5sum="405975af721ac5c1b7b884884a1b0c35"/>
+  <file name="INSTALLING_APPS.md" path="/doc" md5sum="717150ab90477b7306e0903bb55c4c8a"/>
+  <file name="SOURCES.md" path="/doc" md5sum="e2c3de2a0387f31186cc7f28b5484acc"/>
+  <file name="extension.xml" md5sum="cdaff3069ad93816be2914a2b319b1d8"/>
+  <file name="ezinfo.php" md5sum="6ba633e9cbbe55e9b8f62b15e0f1d1fd"/>
+  <file name="modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="appstore" path="/modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="action.php" path="/modules/appstore" md5sum="1fce04b8a02074b198833fe6178f2b9e"/>
+  <file name="module.php" path="/modules/appstore" md5sum="dbad779925f5e9a2bce215ac1dc5776e"/>
+  <file name="progress.php" path="/modules/appstore" md5sum="1d4a5e994efe56faa7ea49bea1c96a4a"/>
+  <file name="search.php" path="/modules/appstore" md5sum="30526158085710727ed560c801a6dd96"/>
+  <file name="view.php" path="/modules/appstore" md5sum="5bf59a0d940cc3ef5e6b2943735b536a"/>
+  <file name="phpunit.xml.dist" md5sum="b4e4f29b7a1f3c46aadd98bde5c086c7"/>
+  <file name="settings" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="appstore.ini.append.php" path="/settings" md5sum="d3aea9d7c37b1f828eff17c78e27930d"/>
+  <file name="design.ini.append.php" path="/settings" md5sum="6a032deb83f9112a57abe5159b1a1a76"/>
+  <file name="expqueue.ini.append.php" path="/settings" md5sum="e5bd4adccc66d74878af6dcfc118e837"/>
+  <file name="menu.ini.append.php" path="/settings" md5sum="6d59f5ff9ec1c1b66ff5816e21170a49"/>
+  <file name="module.ini.append.php" path="/settings" md5sum="50f9a7dfdb426842c64d117c0a66c596"/>
+  <file name="site.ini.append.php" path="/settings" md5sum="8e9efc28c72becc3b4df8a79ebd6bd13"/>
+  <file name="share" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="snapshot" path="/share" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="25ddceca4361db1ad5d86a5a9ae1b142ed565500.json" path="/share/snapshot" md5sum="62e1f7bbe7df36b44b5483d85f4c7adb"/>
+  <file name="2b3d0dccb3b529c82903d48fba5af7d5de99246d.json" path="/share/snapshot" md5sum="b41d273e634a19ade0915b4c712cb7b1"/>
+  <file name="32b38e60bdde455d61439d8abd2ad4d46eba356d.json" path="/share/snapshot" md5sum="c0f8e1fd61fdd60394dc09f8d5b656ff"/>
+  <file name="38b4041539ce8caa57c5b0e4755b718ae5403c99.json" path="/share/snapshot" md5sum="85199606fd5820f2b058616501134026"/>
+  <file name="38df45ce3639f6a7dc57fc285f97398e7172d8aa.json" path="/share/snapshot" md5sum="7c1c24f46f101c6ed898820982e9d1bf"/>
+  <file name="5a45c297c2c5d8b5a137fd5fc2b0e78c458597e5.json" path="/share/snapshot" md5sum="cc08bc520af56d2430b86f302cfa8a3c"/>
+  <file name="699ce43f65c4be104bc78daa7870664c550868fa.json" path="/share/snapshot" md5sum="5c882ecd18c7b04dbaa310a7d806b046"/>
+  <file name="77ab2d7df2a84f9673d7cf17a0d6941aa6d1888d.json" path="/share/snapshot" md5sum="740302b2b28eaa22c54b37b574217e2a"/>
+  <file name="8ec26136e3446ac1cd47f2ff15f6a306258271f3.json" path="/share/snapshot" md5sum="aa9b55fdd1bffc75092ecec8c7267339"/>
+  <file name="905eac4458bc3cc624155c7fb02b994daf90095e.json" path="/share/snapshot" md5sum="f9ae8e4877d775f891f4fd54fc8fce30"/>
+  <file name="a030cd41e1f78c33b7fadc1a3bed700efa9b39df.json" path="/share/snapshot" md5sum="26b99f9938c3d10080859835c51c6f6b"/>
+  <file name="a6bd2248ae5ca1acd28ab52cdd3ac158fe476161.json" path="/share/snapshot" md5sum="763758ff13922423d3b608a41c9f1e25"/>
+  <file name="ad2642215aa91e12d7e77fa71f95e5e7e430a632.json" path="/share/snapshot" md5sum="baacdc7e8c3a0bb248a5059390e2385d"/>
+  <file name="cb36dab358d1af7fd8f884c53fd3b36bef64acd5.json" path="/share/snapshot" md5sum="16f6303deca1fcfb1e83c15f0c857c8b"/>
+  <file name="e41f3a963bcd901b17607d781bee1cf4deb78d1b.json" path="/share/snapshot" md5sum="89a841058dcebcd53ad5448a636f8313"/>
+  <file name="e49512a78cd8ab1b5d5ec447efe8bbd3a023f797.json" path="/share/snapshot" md5sum="e7eb01dc056af88ecf32dcde2806125c"/>
+  <file name="systemd" path="/share" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="exp-appstore-refresh@.service" path="/share/systemd" md5sum="5af3c5fa45d910e4d1a0a9873d6d38f6"/>
+  <file name="exp-appstore-refresh@.timer" path="/share/systemd" md5sum="31ad254ab287692702548e86d81bfe8a"/>
+  <file name="tests" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="bootstrap.php" path="/tests" md5sum="7fd781cc6935fe09fc5fac2ad432d22c"/>
+  <file name="unit" path="/tests" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
+  <file name="AdminStylingTest.php" path="/tests/unit" md5sum="d0e8c1158a9460b346b64ce1375348d1"/>
+  <file name="HelpersTest.php" path="/tests/unit" md5sum="afeafff4275022cc174c08031fb4d10f"/>
+  <file name="LibraryAndUpdatesTest.php" path="/tests/unit" md5sum="67f7d4e1e65eb42a793593c5a6186aa8"/>
+  <file name="PackagistSourceTest.php" path="/tests/unit" md5sum="0a43145725aafd0e8bceedfc1a075b04"/>
+  <file name="RunSpecTest.php" path="/tests/unit" md5sum="de565212393698d920b658007933099a"/>
+</extension>
