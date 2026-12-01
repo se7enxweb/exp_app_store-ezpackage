@@ -6,9 +6,25 @@ An admin with `appstore/install` presses **Get**, **Update** or **Roll back** (o
 
 ## Where it runs
 
-- **The job queue** (expqueue active and a worker or its cron part running, `[Install] Runner=auto`): the run is
-  the job type `appstore.run`; the queue's pages show it too.
-- **Within the request** otherwise (`Runner=sync`): the page answers when the run is over.
+appstore.ini `[Install] Runner`:
+
+- **The job queue** (`expqueue`): the job type `appstore.run`, run by the queue's worker or its cron part **as the
+  site user**. That user runs the steps of this machine itself and reaches the other nodes with its own ssh key: give
+  it a key, authorise it for the site user on each other node (restricted with `from=` to this node's address), give
+  the site user a real shell there (in Plesk: the subscription's SSH access, `/bin/bash`), and name the hosts in its
+  `~/.ssh/config` as `settings/cluster.ini` `Ssh=` does. Set each node's `User=` to that site user.
+- **Within the request** (`sync`), or on the command line.
+- `auto` (the default): the command line runs it directly; the admin runs it within the request when every node is
+  this machine and needs no other user, else queues it.
+
+No run uses sudo for the user it runs as, and a web request never tries sudo: a node whose `User=` is another user
+is refused up front, on the app's page, Updates, a run's page and Information, with the reason.
+
+As the site user, the deploy of each node skips the PHP-FPM reload and the Velocity restart (it may not do them):
+instead, each node touches `[Install] ReloadTrigger` (`var/appstore/reload.trigger`) when that file exists. An
+administrator installs a small root path unit per node that watches it and runs only the fixed reload of that node
+(`systemctl reload <php-fpm>`, `vcc restart <site>`) and reads nothing from the file. Without the file the step says
+that the reload is left to an administrator.
 
 ## On every node
 
@@ -17,9 +33,15 @@ For each node, through the kernel's `expClusterRemote` (ssh with BatchMode, `Ssh
 `User=`):
 
 1. **The App Store step**: `php extension/exp_app_store/bin/php/appstore.php apply <run>` in the node's root:
-   - **composer**: ezupdate takes a snapshot of `composer.json` and `composer.lock` under the run's id, applies the
-     local changes policy (`composer status`: refuse, or `git stash` in each changed package), runs
-     `composer require <package>:<exact version>`, and puts the snapshot back if Composer fails;
+   - **composer**: ezupdate takes a snapshot of `composer.json` and `composer.lock` under the run's id and applies the
+     local changes policy (`composer status`: refuse, or `git stash` in each changed package); then
+     `composer require <package>:<version> --no-update` and a **guarded** update of that package with its
+     dependencies only: a dry run first, and when it would install, update or remove any other installed package
+     (vendor/ differs from the lock, a dependency would move) nothing runs, the snapshot goes back and the log names
+     those packages. Packages whose locked version no longer satisfies what composer.json already requires (the lock
+     fell behind the root) come along, to the newest version their constraint allows: the run lists them first
+     ("Also brings up to composer.json: ..."), and the local changes policy applies to them too. Never
+     `composer install` or a full `composer update`: every other package stays as it is;
    - **git**: git_manager clones the repository into `extension/<name>` at the release tag, or updates the working
      copy to the tag after the local changes policy (refuse, or `git stash`), and records what was checked out
      before under the run's id. A private repository takes its SSH key or HTTPS token from the secret store
@@ -39,7 +61,8 @@ the nodes done before it, newest first. The site never stays half updated.
 A finished run can be rolled back from its page (or `appstore.php rollback <run>`): a new run, on every node,
 that reads the node's record of the first run:
 
-- composer: ezupdate puts the snapshot's `composer.json` and `composer.lock` back and runs `composer install`;
+- composer: the snapshot's `composer.json` and `composer.lock` go back, then a guarded update of only the packages
+  that differ from it (never `composer install`);
 - git: git_manager checks out what was there before (a stash made for the update stays in `git stash list`), or
   moves a fresh clone aside to `extension/<name>.rolled-back-<run>` (nothing is deleted);
 - an extension the install switched on is switched off again.

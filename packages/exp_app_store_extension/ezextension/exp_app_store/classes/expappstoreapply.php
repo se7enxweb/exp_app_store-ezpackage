@@ -11,9 +11,11 @@
  * The step of a run on one node, in that node's installation (bin/php/appstore.php apply): install, update or roll
  * back one app with the tools of the installation:
  *
- *   composer  ezupdate (eZUpdateJob, eZUpdateSnapshot): a snapshot of composer.json and composer.lock under the
- *             run's id, the local changes policy, composer require <package>:<exact version>, the snapshot put back
- *             when Composer fails; a rollback puts the snapshot back and runs composer install;
+ *   composer  ezupdate (eZUpdateSnapshot): a snapshot of composer.json and composer.lock under the run's id, the
+ *             local changes policy, composer require <package>:<version> --no-update, then a guarded update of that
+ *             package and its dependencies only (refused when it would touch another installed package), the
+ *             snapshot put back when anything fails; a rollback puts the snapshot back the same guarded way, never
+ *             with composer install;
  *   git       git_manager (GitManagerWorkingCopy): extension/<name> cloned at the release tag, or updated to it with
  *             the local changes policy, recorded under the run's id; a rollback checks out what was there before
  *             (or moves a fresh clone aside).
@@ -74,6 +76,12 @@ class expAppStoreApply
         $this->say( 'Installed before: ' . ( $before ? $before['version'] : 'nothing' ) );
 
         $ok = $spec['method'] === 'git' ? $this->viaGit( $spec ) : $this->viaComposer( $spec );
+        if ( $ok && $spec['method'] === 'git' )
+        {
+            // the clone's own composer.json may name another package (an upstream fork): remember whose it is
+            expAppStoreLibrary::rememberGitPackage( $spec['extension'], $spec['package'] );
+            $record['extension'] = $spec['extension'];
+        }
         if ( $ok )
         {
             $after = $this->installed( $spec['package'], $spec['extension'] );
@@ -95,48 +103,149 @@ class expAppStoreApply
         return $ok;
     }
 
+    /**
+     * composer require <package>:<version> --no-update, then a guarded update of that package and its dependencies
+     * only (eZUpdateSnapshot::guardedUpdate(): a dry run first; when it would touch any other installed package, the
+     * run stops and composer.json and composer.lock go back). Never a composer install or a full update: on a live
+     * site the other packages stay exactly as they are. Before: the snapshot of the run and the local changes policy.
+     */
     protected function viaComposer( array $spec )
     {
-        if ( !class_exists( 'eZUpdateJob' ) || !class_exists( 'eZUpdateSnapshot' ) )
+        if ( !class_exists( 'eZUpdateSnapshot' ) || !method_exists( 'eZUpdateSnapshot', 'guardedUpdate' ) )
         {
-            $this->say( 'FAIL installing with Composer needs ezupdate 1.1.30 or later (eZUpdateJob, eZUpdateSnapshot)' );
+            $this->say( 'FAIL installing with Composer needs ezupdate 1.1.30 or later (eZUpdateSnapshot::guardedUpdate)' );
             return false;
         }
         $manager = eZUpdateManager::getInstance();
-        $arguments = $manager->requireArguments( $spec['package'], $spec['version'] );
-        if ( $arguments === false )
+        if ( !eZUpdateManager::isPackageName( $spec['package'] ) || !eZUpdateManager::isConstraint( $spec['version'] ) )
         {
             $this->say( 'FAIL not a package or version Composer takes' );
             return false;
         }
-        $label = 'App Store: ' . expAppStoreNodes::label( $spec );
-        $job = eZUpdateJob::start( 'require', $arguments, $label, false, array( 'snapshot' => $spec['id'], 'local_changes' => $spec['local_changes'] ) );
-        if ( !$job instanceof eZUpdateJob )
+        $root = expAppStore::root();
+        $before = eZUpdateSnapshot::lockVersions( $root . '/composer.lock' );
+        $taken = eZUpdateSnapshot::take( $spec['id'], 'App Store: ' . expAppStoreNodes::label( $spec ), $root );
+        if ( !is_array( $taken ) )
         {
-            $this->say( 'FAIL ' . $job );
+            $this->say( 'FAIL ' . $taken );
             return false;
         }
-        // the job printed its output as it ran (eZUpdateJob::runJob in the foreground)
-        if ( $job->data['exit'] === 0 )
+        $this->say( 'Snapshot ' . $spec['id'] . ': composer.json and composer.lock as they were before this run.' );
+        $write = function ( $chunk ) { $this->say( rtrim( $chunk, "\n" ) ); };
+
+        $this->say( '$ composer require ' . $spec['package'] . ':' . $spec['version'] . ' --no-update' );
+        $require = $manager->run( array( 'require', $spec['package'] . ':' . $spec['version'], '--no-update', '--no-ansi' ), null, $write );
+        if ( $require['exit'] !== 0 )
         {
-            return true;
+            $this->putBack( $spec['id'] );
+            $this->say( 'FAIL composer require --no-update (exit ' . $require['exit'] . ')' );
+            return false;
         }
-        // Composer may have finished and a later step failed (the autoloads, a cache): the node must not stay
-        // changed when the run reports it failed, so the snapshot goes back unless ezupdate restored it already
-        $snapshot = eZUpdateSnapshot::fetch( $spec['id'] );
-        if ( $snapshot && empty( $job->data['rolled_back'] )
-             && eZUpdateSnapshot::lockVersions( expAppStore::root() . '/composer.lock' ) !== $snapshot['versions'] )
+        // packages whose lock fell behind what composer.json requires already come along, to the newest version their
+        // constraint allows (owner decision): otherwise the targeted update cannot resolve; nothing else may move
+        $list = array( $spec['package'] );
+        foreach ( expAppStoreConstraint::staleLocked( $root ) as $name => $info )
         {
-            $this->say( 'The run failed after Composer changed the packages: putting snapshot ' . $spec['id'] . ' back.' );
-            $back = eZUpdateJob::start( 'rollback', array(), 'App Store: put back after a failed run ' . $spec['id'], false, array( 'snapshot' => $spec['id'] ) );
-            if ( !$back instanceof eZUpdateJob || $back->data['exit'] !== 0 )
+            if ( $name !== $spec['package'] )
             {
-                $this->say( 'FAIL putting the snapshot back failed too; run: php extension/ezupdate/bin/php/ezupdate.php rollback ' . $spec['id'] );
+                $list[] = $name;
+                $this->say( 'Also brings up to composer.json: ' . $name . ' ' . $info[0] . ' -> the newest version of ' . $info[1] . ' (the lock is behind composer.json)' );
             }
         }
-        return false;
+        // local changes matter only in the packages this run changes: the other packages of a live site may be working
+        // copies with changes of their own, which the run leaves alone
+        $dry = $manager->run( array_merge( array( 'update' ), $list, array( '--with-dependencies', '--dry-run', '--no-ansi', '--no-progress' ) ) );
+        $touched = array_intersect_key( eZUpdateSnapshot::parseOperations( $dry['output'] ), $before );
+        if ( !$this->localChangesOf( array_keys( $touched ), $spec ) )
+        {
+            $this->putBack( $spec['id'] );
+            return false;
+        }
+        $this->say( '$ composer update ' . implode( ' ', $list ) . ' --with-dependencies (a dry run first)' );
+        $result = eZUpdateSnapshot::guardedUpdate( $list, array_diff_key( $before, array_flip( $list ) ), $write );
+        if ( $result['foreign'] )
+        {
+            $this->putBack( $spec['id'] );
+            $this->say( 'FAIL this would also change installed packages besides ' . $spec['package'] . ': ' . implode( ', ', $result['foreign'] )
+                . '. vendor/ or the lock differ from what is installed, or a dependency would move. Nothing was changed; '
+                . 'update those packages on purpose first (a full composer update, with a backup), then install again.' );
+            return false;
+        }
+        if ( $result['exit'] !== 0 )
+        {
+            $this->say( 'FAIL composer update ' . $spec['package'] . ' (exit ' . $result['exit'] . ')' );
+            $this->putBack( $spec['id'] );
+            return false;
+        }
+        return true;
     }
 
+    /**
+     * The local changes policy for the installed packages a run changes: a package installed as a git working copy
+     * with local changes stops the run (refuse) or gets them stashed (stash). Packages the run does not change are not
+     * looked at. Returns whether the run may go on.
+     */
+    protected function localChangesOf( array $packages, array $spec )
+    {
+        if ( !$packages )
+        {
+            $this->say( 'Local changes: the run changes no installed package.' );
+            return true;
+        }
+        $installed = expAppStore::readJson( expAppStore::root() . '/vendor/composer/installed.json' );
+        $list = isset( $installed['packages'] ) ? $installed['packages'] : ( is_array( $installed ) ? $installed : array() );
+        foreach ( $list as $package )
+        {
+            if ( !isset( $package['name'], $package['install-path'] ) || !in_array( strtolower( $package['name'] ), $packages, true )
+                 || !class_exists( 'GitManagerWorkingCopy' ) )
+            {
+                continue;
+            }
+            $path = realpath( expAppStore::root() . '/vendor/composer/' . $package['install-path'] );
+            $copy = new GitManagerWorkingCopy( (string)$path, $this->out );
+            if ( $path === false || !$copy->isWorkingCopy() )
+            {
+                continue;
+            }
+            $changes = $copy->localChanges();
+            if ( !$changes )
+            {
+                continue;
+            }
+            if ( $spec['local_changes'] !== 'stash' )
+            {
+                $this->say( 'FAIL ' . $package['name'] . ' (' . $path . ') has ' . count( $changes ) . ' local change(s) this run would overwrite; commit or stash them, or run with local changes stashed:' );
+                $this->say( implode( "\n", array_slice( $changes, 0, 20 ) ) );
+                return false;
+            }
+            $stash = $copy->stash( 'App Store: before run ' . $spec['id'] );
+            if ( $stash === false )
+            {
+                $this->say( 'FAIL ' . $copy->error );
+                return false;
+            }
+            $this->say( 'Stashed the local changes of ' . $package['name'] . ' as ' . $stash );
+        }
+        $this->say( 'Local changes: none in the ' . count( $packages ) . ' installed package(s) this run changes.' );
+        return true;
+    }
+
+    /**
+     * After a failed Composer step: composer.json and composer.lock of the run's snapshot, and a guarded update of
+     * the packages that differ (none when Composer changed nothing yet).
+     */
+    protected function putBack( $id )
+    {
+        $this->say( 'Putting snapshot ' . $id . ' back.' );
+        $back = eZUpdateSnapshot::restoreTargeted( $id, function ( $chunk ) { $this->say( rtrim( $chunk, "\n" ) ); } );
+        if ( $back['exit'] !== 0 )
+        {
+            $this->say( 'FAIL putting the snapshot back failed too' . ( $back['foreign'] ? ' (it would touch ' . implode( ', ', $back['foreign'] ) . ')' : '' )
+                . '; composer.json and composer.lock are the snapshot\'s, vendor/ needs a look' );
+            return false;
+        }
+        return true;
+    }
     protected function viaGit( array $spec )
     {
         if ( !class_exists( 'GitManagerWorkingCopy' ) )
@@ -201,6 +310,10 @@ class expAppStoreApply
             {
                 $result = GitManagerWorkingCopy::rollback( $of, $this->out );
                 $ok = $result['ok'];
+                if ( $ok && isset( $result['record']['kind'] ) && $result['record']['kind'] === 'clone' )
+                {
+                    expAppStoreLibrary::rememberGitPackage( basename( $result['record']['path'] ), null );
+                }
                 if ( !$ok )
                 {
                     $this->say( 'FAIL ' . $result['error'] );
@@ -214,13 +327,9 @@ class expAppStoreApply
                 $this->say( 'FAIL no ezupdate snapshot ' . $of . ' on this node' );
                 return false;
             }
-            $job = eZUpdateJob::start( 'rollback', array(), 'App Store: roll back run ' . $of, false, array( 'snapshot' => $of ) );
-            if ( !$job instanceof eZUpdateJob )
-            {
-                $this->say( 'FAIL ' . $job );
-                return false;
-            }
-            $ok = $job->data['exit'] === 0;
+            // the snapshot's composer.json and composer.lock, and a guarded update of the packages that differ:
+            // never composer install, which would touch every other package of a live site
+            $ok = $this->putBack( $of );
         }
         if ( $ok && $record['activated'] !== '' && empty( $record['before'] ) )
         {

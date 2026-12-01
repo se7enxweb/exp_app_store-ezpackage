@@ -12,6 +12,14 @@
  */
 
 require_once __DIR__ . '/../../classes/classes.php';
+// a persistent worker (Velocity) keeps the classes' memos from request to request: each request starts afresh
+if ( method_exists( 'expAppStoreHttp', 'resetMemo' ) ) // a worker started before this version has the older class
+{
+    expAppStoreHttp::resetMemo();
+}
+expAppStoreSources::reset();
+expAppStoreCatalog::reset();
+expAppStore::setMode( null );
 
 $Module = $Params['Module'];
 $page = (string)$Params['Page'];
@@ -87,12 +95,14 @@ switch ( $page )
             'local_changes' => (string)expAppStore::setting( 'Install', 'LocalChanges', 'refuse' ),
             'github'    => expAppStoreGitHub::slug( $app['repository'] ),
             'categories' => expAppStore::categories(),
+            'blocked'   => expAppStoreRun::blockedReason(),
+            'runner'    => expAppStoreRun::runner(),
         );
         break;
 
     case 'library':
         $library = new expAppStoreLibrary();
-        $rows = $library->rows();
+        $rows = $library->cachedRows();
         $filter = isset( $Params['Filter'] ) ? (string)$Params['Filter'] : 'apps';
         $filters = array( 'apps', 'extensions', 'active', 'inactive', 'git', 'libraries', 'all' );
         if ( !in_array( $filter, $filters, true ) )
@@ -113,13 +123,16 @@ switch ( $page )
             }
         } ) );
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . eZLocale::instance()->localeFullCode() );
         break;
 
     case 'updates':
         $library = new expAppStoreLibrary();
-        $data = expAppStoreUpdates::check( $library->rows() );
+        $data = expAppStoreUpdates::cached( $library );
         $data['stale'] = expAppStoreHttp::$stale;
         $data['runs'] = expAppStoreRun::fetchList( 5 );
+        $data['blocked'] = expAppStoreRun::blockedReason();
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . $data['blocked'] . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
         break;
 
     case 'downloads':
@@ -177,6 +190,7 @@ switch ( $page )
         }
         $log = $run->log();
         $data = array( 'run' => $run->data, 'log' => $log, 'log_length' => strlen( $log ),
+                       'blocked' => expAppStoreRun::blockedReason(),
                        'can_roll_back' => $run->data['action'] !== 'rollback' && $run->data['status'] === 'finished' && $run->data['rolled_back_by'] === '',
                        'running' => in_array( $run->data['status'], array( 'queued', 'running' ), true ) );
         break;
@@ -201,6 +215,7 @@ switch ( $page )
             'version'    => expAppStoreLibrary::extensionVersion( expAppStore::extensionDir() ),
             'mode'       => $mode,
             'runner'     => expAppStoreRun::runner(),
+            'blocked'    => expAppStoreRun::blockedReason(),
             'nodes'      => $nodes,
             'tools'      => array(
                 'ezupdate'    => $extensionInfo( 'ezupdate' ) + array( 'ready' => class_exists( 'eZUpdateSnapshot' ) ),

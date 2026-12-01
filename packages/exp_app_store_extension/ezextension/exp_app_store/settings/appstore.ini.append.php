@@ -37,6 +37,9 @@ TTL[package]=21600
 TTL[releases]=21600
 # Seconds a source may take to answer one request.
 Timeout=12
+# What a page request may fetch itself: missing (only an answer that was never fetched, such as a new search or an
+# app no page showed before; an expired answer is shown as it is and the timer renews it), never, or always.
+RequestFetch=missing
 
 [Sources]
 # The sources the App Store reads, in this order. Each has a [Source_<id>] block. Type=packagist is built in;
@@ -147,10 +150,15 @@ AllNodes=enabled
 # reloads PHP-FPM and restarts Velocity where a node runs it.
 Deploy=enabled
 # More options of that deploy, e.g. --packer.
+# Run as the site user, the deploy cannot reload PHP-FPM or restart Velocity: each node then touches this file (relative
+# to the root) when it exists, for a reload service an administrator installs there (doc/INSTALLING_APPS.md).
+ReloadTrigger=var/appstore/reload.trigger
 DeployOptions[]
 # fpm or velocity: how this installation is served, for a site without cluster.ini hosts (one local node).
 LocalEngine=fpm
-# expqueue: the run is a job of the queue when extension/expqueue is active; sync: the run happens within the
+# auto: the command line runs it directly, the admin within the request when every node is this machine, else as a
+# job of expqueue (run as the site user, which reaches the other nodes with its own ssh key); expqueue; sync: the run
+# happens within the
 # request (long runs may need a higher max_execution_time).
 Runner=auto
 # Finished runs (history, logs) kept.

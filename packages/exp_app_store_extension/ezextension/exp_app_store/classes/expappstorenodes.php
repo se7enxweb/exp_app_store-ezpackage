@@ -33,7 +33,21 @@ class expAppStoreNodes
             $cluster = expClusterHosts::fromINI();
             if ( $cluster->hosts() )
             {
-                return array( 'hosts' => $cluster->hosts(), 'settings' => $cluster->settings(), 'errors' => $cluster->errors(), 'cluster' => true );
+                // a step for the user that runs it already needs no sudo (which that user may not be allowed)
+                $me = self::currentUser();
+                $hosts = $cluster->hosts();
+                foreach ( $hosts as $name => $host )
+                {
+                    if ( $host['user'] === $me )
+                    {
+                        $hosts[$name]['user'] = '';
+                    }
+                    if ( $host['deploy_user'] === $me )
+                    {
+                        $hosts[$name]['deploy_user'] = '';
+                    }
+                }
+                return array( 'hosts' => $hosts, 'settings' => $cluster->settings(), 'errors' => $cluster->errors(), 'cluster' => true );
             }
         }
         $php = self::phpBinary();
@@ -45,6 +59,55 @@ class expAppStoreNodes
         return array( 'hosts' => array( 'local' => $host ),
                       'settings' => array( 'connect_timeout' => 20, 'timeout' => 3600, 'mode' => 'sequential', 'ssh_options' => array() ),
                       'errors' => array(), 'cluster' => false );
+    }
+
+    /** The system user this PHP process runs as */
+    public static function currentUser()
+    {
+        if ( function_exists( 'posix_getpwuid' ) && function_exists( 'posix_geteuid' ) )
+        {
+            $info = posix_getpwuid( posix_geteuid() );
+            if ( $info )
+            {
+                return (string)$info['name'];
+            }
+        }
+        return (string)get_current_user();
+    }
+
+    /**
+     * Why this process would need sudo for a run, '' when it does not: a node whose steps run as another user than
+     * this process (cluster.ini User=). The site user gets no sudo; each node should run as the user that may write
+     * its files, and the site user reaches the other nodes with its own ssh key.
+     */
+    public static function privilegeNeed( array $nodes )
+    {
+        if ( self::currentUser() === 'root' )
+        {
+            return '';
+        }
+        foreach ( $nodes['hosts'] as $name => $host )
+        {
+            if ( $host['user'] !== '' )
+            {
+                return 'the node ' . $name . ' runs its steps as ' . $host['user'] . ', not as ' . self::currentUser();
+            }
+        }
+        return '';
+    }
+
+    /** The names of the nodes reached over ssh */
+    public static function remoteNodes( array $nodes )
+    {
+        $names = array();
+        foreach ( $nodes['hosts'] as $name => $host )
+        {
+            if ( $host['ssh'] !== 'local' )
+            {
+                $names[] = $name;
+            }
+        }
+        return $names;
     }
 
     /** The PHP binary for a local node: ezupdate's choice when it is installed, else the one running */
@@ -86,13 +149,43 @@ class expAppStoreNodes
         {
             $steps = array_merge( $steps, expClusterOperations::deploySteps( $host, self::deployOptions( $spec ) ) );
         }
+        if ( self::currentUser() !== 'root' )
+        {
+            $steps[] = self::reloadStep();
+        }
         return $steps;
+    }
+
+    /**
+     * The step that asks the node's administrator-installed reload service to reload PHP-FPM or restart Velocity, which
+     * the site user may not do itself: it touches the trigger file ([Install] ReloadTrigger, relative to the root) when
+     * the file exists, and says so; without the file it says that the reload is left to an administrator.
+     */
+    public static function reloadStep()
+    {
+        $trigger = trim( (string)expAppStore::setting( 'Install', 'ReloadTrigger', 'var/appstore/reload.trigger' ) );
+        if ( $trigger === '' || strpos( $trigger, '..' ) !== false || $trigger[0] === '/' || !preg_match( '#^[A-Za-z0-9_./-]+$#', $trigger ) )
+        {
+            $trigger = 'var/appstore/reload.trigger';
+        }
+        return array(
+            'label' => 'reload PHP-FPM / Velocity (' . $trigger . ')',
+            'shell' => 'if [ -e ' . $trigger . ' ]; then touch ' . $trigger . ' && echo "Reload requested: the reload service of this node reloads PHP-FPM or restarts Velocity."; '
+                     . 'else echo "No reload trigger (' . $trigger . '): an administrator reloads PHP-FPM or restarts Velocity on this node."; fi',
+        );
     }
 
     /** Options of exp:velocity deploy for a run: --kernel when the kernel package itself changes */
     protected static function deployOptions( array $spec )
     {
         $options = array();
+        if ( self::currentUser() !== 'root' )
+        {
+            // the site user may not reload PHP-FPM or restart Velocity: files changed in place reach PHP-FPM through
+            // OPcache's timestamp check; Velocity's workers keep their classes until an administrator restarts them
+            $options[] = '--no-fpm';
+            $options[] = '--no-velocity';
+        }
         foreach ( (array)expAppStore::setting( 'Install', 'DeployOptions', array() ) as $option )
         {
             if ( preg_match( '/^--[a-z][a-z0-9-]*$/', (string)$option ) )

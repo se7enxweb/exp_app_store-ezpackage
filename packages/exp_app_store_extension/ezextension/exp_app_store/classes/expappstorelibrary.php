@@ -25,10 +25,89 @@ class expAppStoreLibrary
     /** @var string[]|null active extensions (null: read them from the settings) */
     protected $active;
 
-    public function __construct( $root = null, array $active = null )
+    /** @var array extension directory => package name of the git clones the App Store installed */
+    protected $gitPackages;
+
+    /**
+     * @param string|null $root the installation's root (null: this installation)
+     * @param array|null $active the active extensions (null: from the settings)
+     * @param array|null $gitPackages extension directory => package of the App Store's git installs (null: its record,
+     *                              <var>/appstore/git-packages.json); a clone's own composer.json may name another package
+     */
+    public function __construct( $root = null, array $active = null, array $gitPackages = null )
     {
         $this->root = rtrim( $root !== null ? $root : expAppStore::root(), '/' );
         $this->active = $active;
+        $this->gitPackages = $gitPackages !== null ? $gitPackages : self::gitPackages();
+    }
+
+    /**
+     * What the library depends on, as one key: the modification times of composer.json, composer.lock,
+     * installed.json, the extension directory, each extension's .git/HEAD, the active extensions' settings and the
+     * App Store's record of its git clones. Reading it costs a few dozen stat() calls, no parsing.
+     */
+    public function stateKey()
+    {
+        $parts = array();
+        foreach ( array( 'composer.json', 'composer.lock', 'vendor/composer/installed.json', 'extension', 'settings/override/site.ini.append.php' ) as $file )
+        {
+            $parts[] = $file . ':' . @filemtime( $this->root . '/' . $file );
+        }
+        foreach ( glob( $this->root . '/extension/*/.git/HEAD' ) ?: array() as $head )
+        {
+            $parts[] = $head . ':' . @filemtime( $head );
+        }
+        if ( class_exists( 'eZSys' ) )
+        {
+            $parts[] = 'git-packages:' . @filemtime( expAppStore::runDir() . '/git-packages.json' );
+        }
+        $parts[] = 'active:' . implode( ',', $this->activeExtensions() );
+        return sha1( implode( '|', $parts ) );
+    }
+
+    /**
+     * rows(), from <var>/appstore/library.json while stateKey() is the same: a page does not parse composer.lock and
+     * installed.json again until one of them, the extensions or the settings changed.
+     */
+    public function cachedRows()
+    {
+        $key = $this->stateKey();
+        $file = expAppStore::runDir() . '/library.json';
+        $cached = expAppStore::readJson( $file );
+        if ( $cached && isset( $cached['key'], $cached['rows'] ) && $cached['key'] === $key )
+        {
+            return $cached['rows'];
+        }
+        $rows = $this->rows();
+        expAppStore::writeJson( $file, array( 'key' => $key, 'time' => time(), 'rows' => $rows ) );
+        return $rows;
+    }
+
+    /** extension directory => package of the git clones the App Store installed on this node */
+    public static function gitPackages()
+    {
+        if ( !class_exists( 'eZSys' ) )
+        {
+            return array();
+        }
+        $map = expAppStore::readJson( expAppStore::runDir() . '/git-packages.json' );
+        return is_array( $map ) ? $map : array();
+    }
+
+    /** Records (or with $package null forgets) which package the git clone in extension/<$extension> is */
+    public static function rememberGitPackage( $extension, $package )
+    {
+        $map = self::gitPackages();
+        if ( $package === null )
+        {
+            unset( $map[$extension] );
+        }
+        else
+        {
+            $map[$extension] = $package;
+        }
+        ksort( $map );
+        return expAppStore::writeJson( expAppStore::runDir() . '/git-packages.json', $map );
     }
 
     /**
@@ -94,14 +173,22 @@ class expAppStoreLibrary
         }
         foreach ( is_dir( $extensionDir ) ? scandir( $extensionDir ) : array() as $dir )
         {
-            if ( $dir[0] === '.' || !is_dir( $extensionDir . '/' . $dir ) || isset( $byExtension[$dir] ) )
+            // a clone a rollback moved aside (<name>.rolled-back-<run>) is not installed
+            if ( $dir[0] === '.' || !is_dir( $extensionDir . '/' . $dir ) || isset( $byExtension[$dir] ) || strpos( $dir, '.rolled-back-' ) !== false )
             {
                 continue;
             }
             $git = is_dir( $extensionDir . '/' . $dir . '/.git' ) ? self::gitHead( $extensionDir . '/' . $dir ) : null;
             $package = $this->readJson( 'extension/' . $dir . '/composer.json' );
-            $name = isset( $package['name'] ) && expAppStore::isPackageName( strtolower( $package['name'] ) )
-                ? strtolower( $package['name'] ) : 'extension:' . $dir;
+            if ( isset( $this->gitPackages[$dir] ) && expAppStore::isPackageName( $this->gitPackages[$dir] ) )
+            {
+                $name = $this->gitPackages[$dir];
+            }
+            else
+            {
+                $name = isset( $package['name'] ) && expAppStore::isPackageName( strtolower( $package['name'] ) )
+                    ? strtolower( $package['name'] ) : 'extension:' . $dir;
+            }
             if ( isset( $rows[$name] ) )
             {
                 $name = 'extension:' . $dir;
