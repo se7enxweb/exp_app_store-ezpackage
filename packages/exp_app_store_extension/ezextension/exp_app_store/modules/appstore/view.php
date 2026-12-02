@@ -46,6 +46,13 @@ $package = isset( $Params['Package'] ) ? strtolower( (string)$Params['Package'] 
 $appName = $vendor !== '' && $package !== '' ? $vendor . '/' . $package : '';
 $data = array();
 $error = '';
+// the order of a list or a table: (sort)/<column>/(order)/asc|desc, checked against the columns of the page below
+$askedSort = isset( $Params['Sort'] ) ? (string)$Params['Sort'] : '';
+$askedOrder = isset( $Params['Order'] ) ? (string)$Params['Order'] : '';
+$sort = null;
+// set by a page with a list or a table: columns (id => hash field, type), default, order, rows (a key of $data),
+// base (the address without sort and offset), paged (one page of the rows at a time)
+$sortSpec = null;
 
 switch ( $page )
 {
@@ -60,7 +67,7 @@ switch ( $page )
         if ( $query !== '' )
         {
             $result = expAppStoreSources::search( $query, (int)floor( $offset / $perPage ) + 1, $perPage, '',
-                $scope === 'all' ? '' : 'ezpublish-legacy-extension' );
+                $scope === 'all' ? '' : 'exponential-extension' );
         }
         $result['results'] = expAppStoreCatalog::markAll( $result['results'] );
         $data = array( 'query' => $query, 'query_url' => rawurlencode( $query ), 'scope' => $scope, 'result' => $result );
@@ -81,7 +88,7 @@ switch ( $page )
         }
         $app = expAppStoreCatalog::mark( $app );
         $installed = expAppStoreCatalog::installed();
-        $row = isset( $installed[$appName] ) ? $installed[$appName] : null;
+        $row = expAppStoreInstaller::installedRow( $appName, $app );
         $releases = array_slice( expAppStoreGitHub::releases( $app['repository'] ), 0, 6 );
         $data = array(
             'app'       => $app,
@@ -97,6 +104,55 @@ switch ( $page )
             'categories' => expAppStore::categories(),
             'blocked'   => expAppStoreRun::blockedReason(),
             'runner'    => expAppStoreRun::runner(),
+        );
+        foreach ( $data['versions'] as $key => $version )
+        {
+            $data['versions'][$key]['here'] = $version['version'] === $app['installed'] ? 0 : 1;
+        }
+        $sortSpec = array(
+            'columns' => array(
+                'version'  => array( 'field' => 'version', 'type' => 'version' ),
+                'released' => array( 'field' => 'time', 'type' => 'date' ),
+                'php'      => array( 'field' => 'php', 'type' => 'text' ),
+                'here'     => array( 'field' => 'here', 'type' => 'number' ),
+            ),
+            'default' => 'released', 'order' => 'desc', 'rows' => 'versions',
+            'base' => 'appstore/view/app-detail/(vendor)/' . $vendor . '/(package)/' . $package,
+        );
+        break;
+
+    case 'remove':
+        // the confirmation of a removal: what goes, how, on which nodes, and why it cannot when it cannot
+        $extensionParam = isset( $Params['Extension'] ) ? (string)$Params['Extension'] : '';
+        $removeName = $appName !== '' ? $appName : ( preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $extensionParam ) ? 'extension:' . $extensionParam : '' );
+        if ( $removeName === '' )
+        {
+            return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
+        }
+        $installed = expAppStoreCatalog::installed();
+        $row = isset( $installed[$removeName] ) ? $installed[$removeName] : null;
+        if ( !$row && $extensionParam !== '' )
+        {
+            foreach ( $installed as $candidate )
+            {
+                if ( $candidate['extension'] === $extensionParam )
+                {
+                    $row = $candidate;
+                    break;
+                }
+            }
+        }
+        $refusal = $row ? expAppStoreInstaller::removeRefusal( $row, eZExtension::activeExtensions() ) : $removeName . ' is not installed';
+        $data = array(
+            'name'    => $row ? $row['name'] : $removeName,
+            'row'     => $row,
+            'refusal' => $refusal,
+            'nodes'   => array_keys( expAppStoreNodes::load()['hosts'] ),
+            'runs'    => expAppStoreRun::fetchList( 5, $row ? $row['name'] : $removeName ),
+            'blocked' => expAppStoreRun::blockedReason(),
+            'self_url' => '/appstore/view/remove/' . ( $appName !== '' ? '(vendor)/' . $vendor . '/(package)/' . $package : '(extension)/' . $extensionParam ),
+            'app_url' => $row && expAppStore::isPackageName( $row['name'] )
+                ? 'appstore/view/app-detail/(vendor)/' . strtok( $row['name'], '/' ) . '/(package)/' . substr( $row['name'], strpos( $row['name'], '/' ) + 1 ) : '',
         );
         break;
 
@@ -122,8 +178,31 @@ switch ( $page )
                 default:           return true;
             }
         } ) );
+        // each row as the list's buttons need it: what is installed, the update check's newest release, its source
+        $checked = expAppStoreCatalog::checked();
+        foreach ( $shown as $key => $row )
+        {
+            $latest = isset( $checked[$row['name']]['latest'] ) ? (string)$checked[$row['name']]['latest'] : '';
+            $shown[$key] += array( 'installed' => $row['version'] !== '' ? $row['version'] : '-', 'installed_method' => $row['method'], 'latest' => $latest,
+                                   'has_update' => $latest !== '' && expAppStore::isNewer( $latest, $row['version'] ),
+                                   // a web address only (no ssh remote, no credentials in it)
+                                   'repository' => isset( $row['source_url'] ) && preg_match( '#^https?://[^/@\s]+/[^\s@]+$#', (string)$row['source_url'] )
+                                       ? preg_replace( '/\.git$/', '', (string)$row['source_url'] ) : '' );
+        }
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
-        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . eZLocale::instance()->localeFullCode() );
+        $sortSpec = array(
+            'columns' => array(
+                'app'       => array( 'field' => 'title', 'type' => 'text' ),
+                'version'   => array( 'field' => 'version', 'type' => 'version' ),
+                'released'  => array( 'field' => 'time', 'type' => 'date' ),
+                'method'    => array( 'field' => 'method', 'type' => 'text' ),
+                'extension' => array( 'field' => 'extension', 'type' => 'text' ),
+                'required'  => array( 'field' => 'constraint', 'type' => 'text' ),
+            ),
+            'default' => 'app', 'order' => 'asc', 'rows' => 'rows',
+            'base' => 'appstore/view/library' . ( $filter !== 'apps' ? '/(filter)/' . $filter : '' ),
+        );
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
         break;
 
     case 'updates':
@@ -133,25 +212,92 @@ switch ( $page )
         $data['runs'] = expAppStoreRun::fetchList( 5 );
         $data['blocked'] = expAppStoreRun::blockedReason();
         $data['cache_key'] = sha1( $library->stateKey() . '|' . @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . $data['blocked'] . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
+        $rank = array( 'update' => 0, 'branch' => 1, 'unknown' => 2, 'current' => 3 );
+        foreach ( $data['rows'] as $key => $row )
+        {
+            $data['rows'][$key]['state_rank'] = $rank[$row['state']];
+        }
+        $sortSpec = array(
+            'columns' => array(
+                'app'       => array( 'field' => 'title', 'type' => 'text' ),
+                'installed' => array( 'field' => 'version', 'type' => 'version' ),
+                'newest'    => array( 'field' => 'latest', 'type' => 'version' ),
+                'released'  => array( 'field' => 'latest_time', 'type' => 'date' ),
+                'state'     => array( 'field' => 'state_rank', 'type' => 'number' ),
+            ),
+            'default' => 'state', 'order' => 'asc', 'rows' => 'rows', 'base' => 'appstore/view/updates',
+        );
         break;
 
     case 'downloads':
-        $data = expAppStoreCatalog::downloads( 50 );
+        // every app of the catalogue, a page at a time; # is its place by downloads
+        $data = expAppStoreCatalog::downloads( 0 );
+        foreach ( $data['apps'] as $index => $app )
+        {
+            $data['apps'][$index]['rank'] = $index + 1;
+            $data['apps'][$index]['state_rank'] = $app['has_update'] ? 0 : ( $app['installed'] !== '' ? 1 : 2 );
+            // a whole number with its thousands: the locale's number format printed downloads with two decimals
+            $data['apps'][$index]['downloads_full'] = number_format( (int)$app['downloads'] );
+        }
+        $data['total_downloads_full'] = number_format( (int)$data['total_downloads'] );
+        $sortSpec = array(
+            'columns' => array(
+                'rank'      => array( 'field' => 'rank', 'type' => 'number' ),
+                'app'       => array( 'field' => 'title', 'type' => 'text' ),
+                'downloads' => array( 'field' => 'downloads', 'type' => 'number' ),
+                'here'      => array( 'field' => 'state_rank', 'type' => 'number' ),
+            ),
+            'default' => 'rank', 'order' => 'asc', 'rows' => 'apps', 'paged' => true, 'base' => 'appstore/view/downloads',
+        );
         break;
 
     case 'categories':
         $category = isset( $Params['Category'] ) ? (string)$Params['Category'] : '';
         $labels = expAppStore::categories();
+        // cards (the default) or a table whose headings sort it
+        $view = isset( $Params['View'] ) && $Params['View'] === 'list' ? 'list' : 'grid';
+        $viewParam = $view === 'list' ? '/(view)/list' : '';
         if ( $category !== '' && isset( $labels[$category] ) )
         {
-            $data = expAppStoreCatalog::category( $category, (int)floor( $offset / $perPage ) + 1, $perPage );
+            $data = expAppStoreCatalog::category( $category, 1, 100000 );
+            foreach ( $data['apps'] as $index => $app )
+            {
+                $data['apps'][$index]['state_rank'] = $app['has_update'] ? 0 : ( $app['installed'] !== '' ? 1 : 2 );
+            }
             $data['category'] = $category;
             $data['label'] = $labels[$category];
+            $sortSpec = array(
+                'columns' => array(
+                    'app'       => array( 'field' => 'title', 'type' => 'text' ),
+                    'vendor'    => array( 'field' => 'vendor', 'type' => 'text' ),
+                    'downloads' => array( 'field' => 'downloads', 'type' => 'number' ),
+                    'stars'     => array( 'field' => 'favers', 'type' => 'number' ),
+                    'here'      => array( 'field' => 'state_rank', 'type' => 'number' ),
+                ),
+                'default' => 'downloads', 'order' => 'desc', 'rows' => 'apps', 'paged' => true,
+                'base' => 'appstore/view/categories/(category)/' . $category . $viewParam,
+            );
         }
         else
         {
-            $data = array( 'category' => '', 'list' => expAppStoreCatalog::categories() );
+            $data = array( 'category' => '', 'list' => expAppStoreCatalog::categories(), 'apps_total' => 0 );
+            foreach ( $data['list'] as $key => $row )
+            {
+                $data['list'][$key]['top_title'] = $row['top']['title'];
+                $data['list'][$key]['top_downloads'] = $row['top']['downloads'];
+                $data['apps_total'] += $row['count'];
+            }
+            $sortSpec = array(
+                'columns' => array(
+                    'category'  => array( 'field' => 'label', 'type' => 'text' ),
+                    'apps'      => array( 'field' => 'count', 'type' => 'number' ),
+                    'top'       => array( 'field' => 'top_title', 'type' => 'text' ),
+                    'downloads' => array( 'field' => 'top_downloads', 'type' => 'number' ),
+                ),
+                'default' => 'category', 'order' => 'asc', 'rows' => 'list', 'base' => 'appstore/view/categories' . $viewParam,
+            );
         }
+        $data['view'] = $view;
         break;
 
     case 'sources':
@@ -179,7 +325,23 @@ switch ( $page )
         break;
 
     case 'history':
-        $data = array( 'runs' => expAppStoreRun::fetchList( 100, $appName ), 'package' => $appName );
+        $data = array( 'runs' => expAppStoreRun::fetchList( 500, $appName ), 'package' => $appName );
+        foreach ( $data['runs'] as $key => $run )
+        {
+            $data['runs'][$key]['nodes_text'] = implode( ', ', (array)$run['nodes'] );
+            $data['runs'][$key]['state'] = $run['rolled_back_by'] !== '' ? 'rolled back' : $run['status'];
+        }
+        $sortSpec = array(
+            'columns' => array(
+                'when'  => array( 'field' => 'created', 'type' => 'date' ),
+                'what'  => array( 'field' => 'label', 'type' => 'text' ),
+                'nodes' => array( 'field' => 'nodes_text', 'type' => 'text' ),
+                'who'   => array( 'field' => 'user', 'type' => 'text' ),
+                'state' => array( 'field' => 'state', 'type' => 'text' ),
+            ),
+            'default' => 'when', 'order' => 'desc', 'rows' => 'runs', 'paged' => true,
+            'base' => 'appstore/view/history' . ( $appName !== '' ? '/(vendor)/' . $vendor . '/(package)/' . $package : '' ),
+        );
         break;
 
     case 'history-detail':
@@ -229,10 +391,42 @@ switch ( $page )
             'deploy'     => (string)expAppStore::setting( 'Install', 'Deploy', 'enabled' ),
             'can_install' => expAppStore::canInstall(),
         );
+        $data['hosts'] = array_values( $nodes['hosts'] );
+        $sortSpec = array(
+            'columns' => array(
+                'node'   => array( 'field' => 'name', 'type' => 'text' ),
+                'ssh'    => array( 'field' => 'ssh', 'type' => 'text' ),
+                'root'   => array( 'field' => 'root', 'type' => 'text' ),
+                'engine' => array( 'field' => 'engine', 'type' => 'text' ),
+                'user'   => array( 'field' => 'user', 'type' => 'text' ),
+            ),
+            'default' => 'node', 'order' => 'asc', 'rows' => 'hosts', 'base' => 'appstore/view/information',
+        );
         break;
 }
 
+// the page's list or table in the order asked for, then one page of it when it is paged
+if ( $sortSpec !== null )
+{
+    $sort = expAppStoreSort::resolve( $sortSpec['columns'], $askedSort, $askedOrder, $sortSpec['default'], $sortSpec['order'] );
+    $data[$sortSpec['rows']] = expAppStoreSort::rows( (array)$data[$sortSpec['rows']], $sortSpec['columns'][$sort['sort']], $sort['order'] );
+    $sort['base'] = $sortSpec['base'] . $modeParam;
+    $sort['param'] = $sort['asked'] ? expAppStoreSort::param( $sort['sort'], $sort['order'] ) : '';
+    $sort['offset_param'] = $offset > 0 ? '/(offset)/' . $offset : '';
+    if ( !empty( $sortSpec['paged'] ) )
+    {
+        $data['total'] = count( $data[$sortSpec['rows']] );
+        if ( $offset >= $data['total'] )
+        {
+            $offset = 0;
+            $sort['offset_param'] = '';
+        }
+        $data[$sortSpec['rows']] = array_slice( $data[$sortSpec['rows']], $offset, $perPage );
+    }
+}
+
 $tpl = eZTemplate::factory();
+$tpl->setVariable( 'sort', $sort );
 $tpl->setVariable( 'page', $page );
 $tpl->setVariable( 'data', $data );
 $tpl->setVariable( 'error', $error );
@@ -240,6 +434,9 @@ $tpl->setVariable( 'mode', $mode );
 $tpl->setVariable( 'mode_param', $modeParam );
 $tpl->setVariable( 'other_mode', $mode === 'static' ? 'dynamic' : 'static' );
 $tpl->setVariable( 'can_install', expAppStore::canInstall() );
+$tpl->setVariable( 'blocked', expAppStoreRun::blockedReason() );
+// where a run started from a list comes back to
+$tpl->setVariable( 'back', '/appstore/view/' . $page . ( $sort ? substr( $sort['base'], strlen( 'appstore/view/' . $page ) ) . $sort['param'] : '' ) );
 $tpl->setVariable( 'per_page', $perPage );
 $tpl->setVariable( 'offset', $offset );
 $tpl->setVariable( 'stale', expAppStoreHttp::$stale );
@@ -251,7 +448,7 @@ $http->removeSessionVariable( 'AppStoreError' );
 
 $titles = array( 'discover' => 'Discover', 'search' => 'Search', 'app-detail' => 'App', 'library' => 'Library', 'updates' => 'Updates',
                  'downloads' => 'Downloads', 'categories' => 'Categories', 'sources' => 'Sources', 'history' => 'History',
-                 'history-detail' => 'Run', 'develop' => 'Develop', 'information' => 'Information' );
+                 'history-detail' => 'Run', 'develop' => 'Develop', 'information' => 'Information', 'remove' => 'Remove' );
 $Result = array();
 $Result['content'] = $tpl->fetch( 'design:appstore/page.tpl' );
 $Result['path'] = array(
@@ -259,5 +456,10 @@ $Result['path'] = array(
     array( 'url' => false, 'text' => $page === 'app-detail' && $appName !== '' ? $appName : ezpI18n::tr( 'extension/exp_app_store', $titles[$page] ) ),
 );
 $Result['navigation_part'] = 'expappstorenavigationpart';
-// No admin sidebar: the App Store brings its own navigation.
-$Result['content_info'] = array( 'persistent_variable' => array( 'left_menu' => false, 'extra_menu' => false ) );
+// No admin sidebar: the App Store brings its own navigation. The scripts the templates require (ezscript_require:
+// javascript/appstore.js) are kept in the module's persistent variable, which the pagelayout's ezscript_load prints:
+// a persistent variable set here without them dropped the store's script, so its shelf arrows, confirmations, run
+// progress and the left column tab did nothing.
+$persistent = class_exists( 'ezjscPackerTemplateFunctions' ) ? ezjscPackerTemplateFunctions::getPersistentVariable() : null;
+$Result['content_info'] = array( 'persistent_variable' => array_merge( is_array( $persistent ) ? $persistent : array(),
+                                                                       array( 'left_menu' => false, 'extra_menu' => false ) ) );

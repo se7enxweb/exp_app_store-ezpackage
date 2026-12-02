@@ -20,6 +20,8 @@ Pages[]=history-detail
 Pages[]=app-detail
 Pages[]=develop
 Pages[]=information
+# the confirmation page of a removal (not in the navigation)
+Pages[]=remove
 # Apps per page of a search or a category.
 PerPage=24
 
@@ -63,6 +65,7 @@ Vendors[]
 Vendors[]=se7enxweb
 # The package types the catalogue lists (empty: every type).
 Types[]
+Types[]=exponential-extension
 Types[]=ezpublish-legacy-extension
 Types[]=ezpublish-legacy
 Types[]=library
@@ -124,6 +127,7 @@ Keywords[data]=import;export;csv;extract;sqli;migration;odf;data
 Keywords[developer]=developer;debug;code;api;rest;graphql;query;console;components;translator
 Keywords[operations]=update;git;backup;queue;cron;cache;cluster;deploy;velocity;installer;server
 TypeCategory[]
+TypeCategory[exponential-extension]=extensions
 TypeCategory[ezpublish-legacy-extension]=extensions
 TypeCategory[library]=libraries
 TypeCategory[metapackage]=libraries
@@ -161,6 +165,25 @@ LocalEngine=fpm
 # happens within the
 # request (long runs may need a higher max_execution_time).
 Runner=auto
+# Never removed from the App Store (package names or extension directories): the store, its tools, the kernel.
+KeepInstalled[]
+KeepInstalled[]=se7enxweb/exp_app_store
+KeepInstalled[]=exp_app_store
+KeepInstalled[]=se7enxweb/ezupdate
+KeepInstalled[]=ezupdate
+KeepInstalled[]=se7enxweb/git_manager
+KeepInstalled[]=git_manager
+KeepInstalled[]=se7enxweb/expqueue
+KeepInstalled[]=expqueue
+KeepInstalled[]=se7enxweb/exponential
+KeepInstalled[]=composer/installers
+KeepInstalled[]=se7enxweb/exponential-legacy-installer
+# A tree sync that mirrors this installation from another node (a dev tree pulled with --delete) must neither run during
+# a run nor undo it afterwards. Relative to the root, empty to switch off:
+# SyncHold: holds the run id while a run goes on (every node; emptied when it ends, also after a failure);
+# SyncWriteback: the paths a run changed, appended per node, for the sync to push upstream before its next pull.
+SyncHold=var/appstore/sync.hold
+SyncWriteback=var/appstore/sync-writeback.list
 # Finished runs (history, logs) kept.
 KeepRuns=200
 # The name of a secret (Setup > Secrets) holding an SSH key or token for private git repositories, per host:

@@ -3,8 +3,9 @@
  * exp_app_store: the App Store in the administration (the "App Store" tab).
  *
  *   appstore/view/<page>[/(vendor)/<v>/(package)/<p>][/(category)/<id>][/(q)/<words>][/(run)/<id>][/(offset)/<n>][/(mode)/static|dynamic]
+ *                        [/(filter)/<f>][/(sort)/<column>/(order)/asc|desc][/(view)/grid|list]
  *   appstore/search          the search form (POST), which redirects to appstore/view/search/(q)/<words>
- *   appstore/action          install, update, rollback (POST, policy appstore/install)
+ *   appstore/action          install, update, remove, rollback (POST, policy appstore/install)
  *   appstore/progress/<run>  the state of a run as JSON, for the run's page while it runs
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
@@ -21,7 +22,8 @@ $ViewList['view'] = array(
     'default_navigation_part' => 'expappstorenavigationpart',
     'params' => array( 'Page' ),
     'unordered_params' => array( 'vendor' => 'Vendor', 'package' => 'Package', 'category' => 'Category', 'q' => 'Query',
-                                 'run' => 'Run', 'offset' => 'Offset', 'mode' => 'Mode', 'scope' => 'Scope', 'filter' => 'Filter' ),
+                                 'run' => 'Run', 'offset' => 'Offset', 'mode' => 'Mode', 'scope' => 'Scope', 'filter' => 'Filter',
+                                 'extension' => 'Extension', 'sort' => 'Sort', 'order' => 'Order', 'view' => 'View' ),
 );
 $ViewList['search'] = array(
     'script' => 'search.php',
@@ -46,5 +48,5 @@ $ViewList['progress'] = array(
 $FunctionList = array();
 // See the store, the library, the updates and the history.
 $FunctionList['read'] = array();
-// Install, update and roll back apps on every node of the site.
+// Install, update, remove and roll back apps on every node of the site.
 $FunctionList['install'] = array();

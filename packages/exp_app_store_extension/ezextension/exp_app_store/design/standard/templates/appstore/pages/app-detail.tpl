@@ -73,8 +73,8 @@
     <section class="a4-appstore-section" aria-labelledby="app-versions">
         <h2 class="a4-h2" id="app-versions">{'Versions'|i18n( 'extension/exp_app_store' )}</h2>
         <div class="a4-table-wrap">
-        <table class="a4-table">
-            <thead><tr><th scope="col">{'Version'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Released'|i18n( 'extension/exp_app_store' )}</th><th scope="col">PHP</th><th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
+        <table class="a4-table a4-appstore-table">
+            <thead><tr>{include uri='design:appstore/parts/th.tpl' key='version' label='Version'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='php' label='PHP' sort=$sort}{include uri='design:appstore/parts/th.tpl' key='here' label='Here'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
             <tbody>
             {foreach $data.versions as $as_version}
             <tr><td><code class="a4-appstore-mono">{$as_version.version|wash}</code></td><td>{if $as_version.time}{$as_version.time|l10n( 'shortdate' )}{/if}</td>
@@ -93,7 +93,7 @@
             {if $as_row}
             <dl class="a4-facts is-rows">
                 <div><dt>{'Installed'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{$as_row.version|wash}</code></dd></div>
-                <div><dt>{'Installed with'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.method|wash}</dd></div>
+                <div><dt>{'Installed with'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $as_row.method|eq( 'files' )}{'files (no Composer, no git): an update adopts it into Composer'|i18n( 'extension/exp_app_store' )}{else}{$as_row.method|wash}{/if}</dd></div>
                 {if $as_row.extension}<div><dt>{'Extension'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.extension|wash} {if $as_row.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'not active'|i18n( 'extension/exp_app_store' )}</span>{/if}</dd></div>{/if}
             </dl>
             {/if}
@@ -121,12 +121,15 @@
                     <label class="a4-check"><input type="radio" name="LocalChanges" value="stash"{if $data.local_changes|eq( 'stash' )} checked="checked"{/if} /> {'Stash them first (git stash)'|i18n( 'extension/exp_app_store' )}</label>
                 </fieldset>
                 <p class="a4-help">{'Runs on %count node(s): %nodes. Autoloads, caches and the deploy follow; a failure rolls back every node.'|i18n( 'extension/exp_app_store', '', hash( '%count', $data.nodes|count, '%nodes', $data.nodes|implode( ', ' ) ) )|wash}</p>
-                <button class="a4-btn a4-btn-primary a4-btn-large" type="submit" name="AppStoreRunButton" data-ezx-busy="{'Working…'|i18n( 'extension/exp_app_store' )}">{if $as_app.has_update}{'Update'|i18n( 'extension/exp_app_store' )}{elseif $as_row}{'Change version'|i18n( 'extension/exp_app_store' )}{else}{'Get'|i18n( 'extension/exp_app_store' )}{/if}</button>
+                <button class="a4-btn a4-btn-primary a4-btn-large" type="submit" name="AppStoreRunButton" data-ezx-busy="{'Working…'|i18n( 'extension/exp_app_store' )}">{if and( $as_row, $as_row.method|eq( 'files' ) )}{'Update (adopt into Composer)'|i18n( 'extension/exp_app_store' )}{elseif $as_app.has_update}{'Update'|i18n( 'extension/exp_app_store' )}{elseif $as_row}{'Change version'|i18n( 'extension/exp_app_store' )}{else}{'Get'|i18n( 'extension/exp_app_store' )}{/if}</button>
             </form>
             {elseif $can_install|not}
             <p class="a4-muted">{'Installing needs the policy appstore/install.'|i18n( 'extension/exp_app_store' )}</p>
             {else}
             <p class="a4-muted">{'This app has no stable release to install.'|i18n( 'extension/exp_app_store' )}</p>
+            {/if}
+            {if and( $as_row, $can_install )}
+            <p class="a4-appstore-remove"><a class="a4-btn a4-btn-outline-danger" href={concat( 'appstore/view/remove/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )|ezurl}>{'Remove from this site…'|i18n( 'extension/exp_app_store' )}</a></p>
             {/if}
         </div>
     </section>
@@ -136,7 +139,7 @@
         <div class="a4-card-body">
             <dl class="a4-facts is-rows">
                 <div><dt>{'Vendor'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_app.vendor|wash}</dd></div>
-                {if $as_app.authors|count}<div><dt>{'Authors'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $as_app.authors as $as_author sequence array( '', ', ' ) as $as_sep}{$as_sep}{first_set( $as_author.name, '' )|wash}{/foreach}</dd></div>{/if}
+                {if $as_app.authors|count}<div><dt>{'Authors'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $as_app.authors as $as_author}{delimiter}, {/delimiter}{first_set( $as_author.name, '' )|wash}{/foreach}</dd></div>{/if}
                 {if $as_app.php}<div><dt>PHP</dt><dd><code class="a4-appstore-mono">{$as_app.php|wash}</code></dd></div>{/if}
                 {if $as_app.repository}<div><dt>{'Repository'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_app.repository|wash}" target="_blank" rel="noopener noreferrer">{$as_app.repository|wash}</a></dd></div>{/if}
                 {if $as_app.homepage}<div><dt>{'Homepage'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_app.homepage|wash}" target="_blank" rel="noopener noreferrer">{$as_app.homepage|wash}</a></dd></div>{/if}

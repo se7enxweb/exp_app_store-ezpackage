@@ -13,7 +13,7 @@
  * pages and the progress of a run read them.
  *
  * The specification:
- *   action         install, update or rollback
+ *   action         install, update, remove or rollback
  *   package        vendor/name
  *   version        the exact release (install, update)
  *   method         composer or git
@@ -31,7 +31,7 @@ class expAppStoreRun
 {
     const ID_PATTERN = '/^[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$/';
 
-    const ACTIONS = array( 'install', 'update', 'rollback' );
+    const ACTIONS = array( 'install', 'update', 'remove', 'rollback' );
 
     /** @var array */
     public $data;
@@ -64,7 +64,7 @@ class expAppStoreRun
     public static function validate( array $spec )
     {
         $spec += array( 'action' => '', 'package' => '', 'version' => '', 'method' => '', 'extension' => '', 'repository' => '',
-                        'key_secret' => '', 'local_changes' => '', 'of' => '' );
+                        'key_secret' => '', 'local_changes' => '', 'of' => '', 'adopt' => '', 'adopt_version' => '' );
         if ( !in_array( $spec['action'], self::ACTIONS, true ) )
         {
             return 'Unknown action: ' . $spec['action'];
@@ -80,11 +80,41 @@ class expAppStoreRun
             {
                 return 'A rollback is not rolled back; install the version you want instead';
             }
-            foreach ( array( 'package', 'method', 'extension', 'repository', 'key_secret' ) as $key )
+            foreach ( array( 'package', 'method', 'extension', 'repository', 'key_secret', 'adopt', 'adopt_version' ) as $key )
             {
-                $spec[$key] = $of->data['spec'][$key];
+                $spec[$key] = isset( $of->data['spec'][$key] ) ? $of->data['spec'][$key] : '';
             }
             $spec['version'] = $of->data['spec']['version'];
+            return $spec;
+        }
+        if ( $spec['action'] === 'remove' )
+        {
+            // a package (vendor/name) or a plain extension (extension:<dir>); the version is only what was installed
+            $plain = preg_match( '/^extension:([A-Za-z0-9_][A-Za-z0-9_.-]{0,63})$/', $spec['package'], $m ) === 1;
+            if ( !$plain && !expAppStore::isPackageName( $spec['package'] ) )
+            {
+                return 'Not a package or extension name: ' . $spec['package'];
+            }
+            if ( !in_array( $spec['method'], array( 'composer', 'git', 'files' ), true ) )
+            {
+                return 'Not a way an app is installed: ' . $spec['method'];
+            }
+            if ( $plain && $spec['extension'] === '' )
+            {
+                $spec['extension'] = $m[1];
+            }
+            if ( $spec['extension'] !== '' && !preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $spec['extension'] ) )
+            {
+                return 'Not an extension directory name: ' . $spec['extension'];
+            }
+            if ( $spec['method'] !== 'composer' && $spec['extension'] === '' )
+            {
+                return 'Removing a ' . $spec['method'] . ' install needs its extension directory';
+            }
+            if ( !preg_match( '/^[A-Za-z0-9_.+-]{0,64}$/', (string)$spec['version'] ) )
+            {
+                $spec['version'] = '';
+            }
             return $spec;
         }
         if ( !expAppStore::isPackageName( $spec['package'] ) )
@@ -111,6 +141,16 @@ class expAppStoreRun
         if ( !in_array( $spec['local_changes'], array( 'refuse', 'stash' ), true ) )
         {
             return 'Local changes: refuse or stash';
+        }
+        // adopt: an extension installed as plain files (extension/<adopt>, version adopt_version) that this run brings
+        // under Composer
+        if ( $spec['adopt'] !== '' )
+        {
+            if ( $spec['method'] !== 'composer' || !preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $spec['adopt'] )
+                 || ( $spec['adopt_version'] !== '' && !expAppStore::isVersion( $spec['adopt_version'] ) ) )
+            {
+                return 'Adopting into Composer: an extension directory name and its installed version, with the Composer method';
+            }
         }
         if ( $spec['method'] === 'git' )
         {
@@ -417,35 +457,44 @@ class expAppStoreRun
         $this->write( '== ' . $this->data['label'] . ' on ' . count( $names ) . ' node(s): ' . implode( ', ', $names ) . ' ==' . "\n" );
         $done = array();
         $ok = true;
-        foreach ( $names as $i => $name )
+        // a tree sync between the nodes (a dev tree mirror) waits until the run is over on every node
+        $this->holdSync( $nodes, $names, true );
+        try
         {
-            $this->setProgress( $i, count( $names ), 'Node ' . $name . ': ' . $this->data['label'], $progress );
-            $this->write( "\n-- node " . $name . " --\n" );
-            $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $spec ) );
-            $this->writeResult( $name, $result );
-            $this->data['results'][$name] = self::shortResult( $result );
-            $this->store();
-            if ( !$result['ok'] )
+            foreach ( $names as $i => $name )
             {
-                $ok = false;
-                break;
-            }
-            $done[] = $name;
-        }
-
-        if ( !$ok && $done && $spec['action'] !== 'rollback' )
-        {
-            $this->write( "\n== A node failed: rolling back the node(s) done before: " . implode( ', ', $done ) . " ==\n" );
-            $back = $spec;
-            $back['action'] = 'rollback';
-            $back['of'] = $this->data['id'];
-            foreach ( array_reverse( $done ) as $name )
-            {
-                $this->write( "\n-- node " . $name . " (rollback) --\n" );
-                $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $back ) );
+                $this->setProgress( $i, count( $names ), 'Node ' . $name . ': ' . $this->data['label'], $progress );
+                $this->write( "\n-- node " . $name . " --\n" );
+                $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $spec ) );
                 $this->writeResult( $name, $result );
-                $this->data['results'][$name]['rolled_back'] = $result['ok'];
+                $this->data['results'][$name] = self::shortResult( $result );
+                $this->store();
+                if ( !$result['ok'] )
+                {
+                    $ok = false;
+                    break;
+                }
+                $done[] = $name;
             }
+
+            if ( !$ok && $done && $spec['action'] !== 'rollback' )
+            {
+                $this->write( "\n== A node failed: rolling back the node(s) done before: " . implode( ', ', $done ) . " ==\n" );
+                $back = $spec;
+                $back['action'] = 'rollback';
+                $back['of'] = $this->data['id'];
+                foreach ( array_reverse( $done ) as $name )
+                {
+                    $this->write( "\n-- node " . $name . " (rollback) --\n" );
+                    $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $back ) );
+                    $this->writeResult( $name, $result );
+                    $this->data['results'][$name]['rolled_back'] = $result['ok'];
+                }
+            }
+        }
+        finally
+        {
+            $this->holdSync( $nodes, $names, false );
         }
 
         $this->data['status'] = $ok ? 'finished' : 'failed';
@@ -465,6 +514,26 @@ class expAppStoreRun
         flock( $lock, LOCK_UN );
         fclose( $lock );
         return $ok;
+    }
+
+    /**
+     * Holds (or releases) the tree sync on every node of the run ([Install] SyncHold). A node where this fails is
+     * named in the log; the run goes on (its own step on that node reports the real trouble).
+     */
+    protected function holdSync( array $nodes, array $names, $on )
+    {
+        $step = expAppStoreNodes::holdStep( $this->data['id'], $on );
+        if ( !$step )
+        {
+            return;
+        }
+        $said = array();
+        foreach ( $names as $name )
+        {
+            $result = expAppStoreNodes::runOn( $nodes, $name, array( $step ) );
+            $said[] = $name . ( $result['ok'] ? '' : ' (failed: exit ' . $result['exit'] . ')' );
+        }
+        $this->write( ( $on ? 'Tree sync held on: ' : "\nTree sync released on: " ) . implode( ', ', $said ) . "\n" );
     }
 
     protected function setProgress( $done, $total, $message, $progress )

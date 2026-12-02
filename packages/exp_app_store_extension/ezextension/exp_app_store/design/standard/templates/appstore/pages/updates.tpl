@@ -13,14 +13,15 @@
 </ul>
 {if $data.blocked}<div class="a4-notice is-warn" role="status">{$data.blocked|wash}</div>{/if}
 {* the table, kept until the library, the last refresh, the right to install or the reason runs are blocked change *}
-{cache-block keys=array( 'appstore-updates', $data.cache_key ) ignore_content_expiry}
+{cache-block keys=array( 'appstore-updates', $data.cache_key, $sort.sort, $sort.order ) ignore_content_expiry}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
     <thead><tr>
-        <th scope="col">{'App'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'Installed'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'Newest'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'State'|i18n( 'extension/exp_app_store' )}</th>
+        {include uri='design:appstore/parts/th.tpl' key='app' label='App'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='installed' label='Installed'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='newest' label='Newest'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='state' label='State'|i18n( 'extension/exp_app_store' ) sort=$sort}
         <th scope="col"><span class="a4-sr-only">{'Action'|i18n( 'extension/exp_app_store' )}</span></th>
     </tr></thead>
     <tbody>
@@ -28,8 +29,9 @@
     <tr{if $as_row.state|eq( 'update' )} class="a4-appstore-has-update"{/if}>
         <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_row.name title=$as_row.title tint=$as_row.tint}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
-        <td><code class="a4-appstore-mono">{$as_row.version|wash}</code></td>
-        <td>{if $as_row.latest}<code class="a4-appstore-mono">{$as_row.latest|wash}</code> <span class="a4-muted">{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{/if}</span>{else}–{/if}</td>
+        <td><code class="a4-appstore-mono">{$as_row.version|wash}</code>{if $as_row.method|eq( 'files' )} <span class="a4-badge is-warn">{'installed as files'|i18n( 'extension/exp_app_store' )}</span>{/if}</td>
+        <td>{if $as_row.latest}<code class="a4-appstore-mono">{$as_row.latest|wash}</code>{else}–{/if}</td>
+        <td>{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{else}<span class="a4-muted">–</span>{/if}</td>
         <td>{switch match=$as_row.state}
             {case match='update'}<span class="a4-badge is-warn">{'update'|i18n( 'extension/exp_app_store' )}</span>{/case}
             {case match='current'}<span class="a4-badge is-ok">{'up to date'|i18n( 'extension/exp_app_store' )}</span>{/case}
@@ -40,7 +42,7 @@
             <form method="post" action={'appstore/action'|ezurl} data-appstore-confirm="{'Update %name to %version on every node?'|i18n( 'extension/exp_app_store', '', hash( '%name', $as_row.name, '%version', $as_row.latest ) )|wash}">
                 <input type="hidden" name="AppStoreAction" value="update" /><input type="hidden" name="Package" value="{$as_row.name|wash}" />
                 <input type="hidden" name="Version" value="{$as_row.latest|wash}" /><input type="hidden" name="RedirectURI" value="/appstore/view/updates" />
-                <button class="a4-btn a4-btn-small a4-btn-primary" type="submit" name="AppStoreRunButton">{'Update'|i18n( 'extension/exp_app_store' )}</button>
+                <button class="a4-btn a4-btn-small a4-btn-primary" type="submit" name="AppStoreRunButton">{if $as_row.method|eq( 'files' )}{'Update (adopt into Composer)'|i18n( 'extension/exp_app_store' )}{else}{'Update'|i18n( 'extension/exp_app_store' )}{/if}</button>
             </form>{/if}</td>
     </tr>
     {/foreach}

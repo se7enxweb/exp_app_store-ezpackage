@@ -1,7 +1,7 @@
-# How an install, update and rollback run
+# How an install, update, removal and rollback run
 
-An admin with `appstore/install` presses **Get**, **Update** or **Roll back** (or runs
-`appstore.php install|update|rollback`). The App Store writes a **run** (`<var>/appstore/runs/<id>.json` and its
+An admin with `appstore/install` presses **Get**, **Update**, **Remove** or **Roll back** (or runs
+`appstore.php install|update|remove|rollback`). The App Store writes a **run** (`<var>/appstore/runs/<id>.json` and its
 `.log`), starts it, and shows its page (History), which follows it until it ends.
 
 ## Where it runs
@@ -56,6 +56,76 @@ For each node, through the kernel's `expClusterRemote` (ssh with BatchMode, `Ssh
 When a node fails, its own step has already put it back (the snapshot, the earlier checkout), and the run rolls back
 the nodes done before it, newest first. The site never stays half updated.
 
+## Adopt into Composer
+
+An app installed as plain files (a folder under `extension/` that is neither in `composer.lock` nor a git working
+copy; the Library and Updates pages mark it "installed as files") is updated with **Update (adopt into Composer)**.
+With the composer method the run takes it over, on every node:
+
+1. the folder moves into the run's snapshot directory (`.../b`), and the release it says it is (its own version,
+   from extension.xml, ezinfo.php or composer.json) is downloaded next to it (`.../a`);
+2. the difference between the two is the site's local edits, written to `adopt.patch` and shown in the log
+   ("Local edits against release ...");
+3. with the local changes policy **refuse** and a non-empty patch, the folder goes back as it was and the run stops;
+   with **stash**, or when there are no edits, Composer installs the new release through the guarded update above
+   (only that package and its dependencies), then the patch is applied on top (`patch -p1 --forward`) and the log
+   says "Applied the local edits"; a hunk that no longer applies fails the node, which puts everything back.
+
+Each node adopts what it has itself:
+
+- a node without the folder installs the package fresh;
+- a node with an **empty** folder (a copy that never arrived) sets it aside and installs fresh; an empty folder is
+  never read as "every file deleted";
+- files of the release that the folder lacks are listed in the log and never deleted from the new release: only
+  changed and added files are carried over (binary files are copied, the rest is the patch). The whole difference
+  stays in the snapshot as `adopt-full.patch`.
+
+A rollback removes the package from `composer.json` and `composer.lock` again (the snapshot) and puts the plain
+folder, with its edits, back where it was.
+
+## Remove
+
+**Remove** on an app's page or in the Library opens a confirmation page: what goes, how, on which nodes, and why it
+cannot when it cannot. Ticking the confirmation and pressing **Remove** starts the run (no browser dialog). On the
+command line: `appstore.php remove <vendor/name|extension:<dir>>`. Each node removes what it has itself (a node
+without the app passes):
+
+1. **Refused**, with nothing changed, when the app is one of `[Install] KeepInstalled[]` (the App Store, ezupdate,
+   git_manager, expqueue, the kernel), a folder the site's own repository tracks (shipped with Exponential), or
+   needed: an active extension whose `extension.xml` requires or extends it, or an installed package that requires
+   it.
+2. The extension is switched off (`settings/override/site.ini.append.php`).
+3. **composer**: a snapshot of `composer.json` and `composer.lock` (ezupdate) and a copy of the package folder
+   (`kept-<name>` in the snapshot), `composer remove <package> --no-update`, a dry run, then the guarded update:
+   only the package goes, with the packages nothing else needs (listed first). When any other installed package
+   would be installed, updated or downgraded, nothing runs and the snapshot goes back. Only a package the site's
+   `composer.json` requires itself can be removed.
+   **git** and **files**: `extension/<name>` moves into `<var>/appstore/removed/<run>/<name>`; nothing is deleted.
+4. The autoloads, then the deploy, as for an install.
+
+A failure on one node puts that node back (the extension switched on again) and rolls back the nodes before it. A
+rollback of a removal puts the snapshot or the folder back and switches the extension on again. Removing uses the
+policy `appstore/install`: the spec has two policies, and every change to the installed apps (install, update,
+rollback, remove) is the one of them that changes the site.
+
+## Nodes whose trees are synced
+
+Some sites keep their nodes' trees in step with a sync of their own: one node is pulled from another with
+`rsync --delete` (a development tree mirrored from a master). Such a sync must neither copy one node's half-done
+state into another during a run, nor undo the run afterwards. The App Store gives it two files, both under `var/`
+(node-local; `[Install] SyncHold` and `SyncWriteback`, empty to switch off):
+
+- **`var/appstore/sync.hold`**: the run writes its id there on every node before its first step and empties it when
+  the run ends, also after a failure and a rollback. A sync skips while the file is non-empty (and younger than two
+  hours, so a crashed run cannot hold it forever).
+- **`var/appstore/sync-writeback.list`**: each node appends the paths a successful run (or rollback) changed there:
+  `composer.json` and `composer.lock` when they changed, `vendor/composer/`, the install paths of the packages that
+  came, went or moved, `extension/<dir>/`, `autoload/`, `settings/override/site.ini.append.php` when an extension was
+  switched. The sync pushes these paths to its source first, each with deletes, then pulls.
+
+In the adopt step, a file that already equals the folder's edited version (copied in by such a sync, or carried by
+the new release) counts as applied; only the other files go to `patch`.
+
 ## Rollback
 
 A finished run can be rolled back from its page (or `appstore.php rollback <run>`): a new run, on every node,
@@ -66,6 +136,7 @@ that reads the node's record of the first run:
 - git: git_manager checks out what was there before (a stash made for the update stays in `git stash list`), or
   moves a fresh clone aside to `extension/<name>.rolled-back-<run>` (nothing is deleted);
 - an extension the install switched on is switched off again.
+- a removal: the package (the snapshot) or the folder comes back, and the extension is switched on again.
 
 ## Not xne
 
