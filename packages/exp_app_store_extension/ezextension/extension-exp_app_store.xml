@@ -40,10 +40,10 @@
   <file name="appstore" path="/design/standard/templates" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="page.tpl" path="/design/standard/templates/appstore" md5sum="9b7006aba355bbac1761ef2e0b7b59d6"/>
   <file name="pages" path="/design/standard/templates/appstore" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
-  <file name="app-detail.tpl" path="/design/standard/templates/appstore/pages" md5sum="9c119cb3e898ebb5e83a453ee6acae6f"/>
+  <file name="app-detail.tpl" path="/design/standard/templates/appstore/pages" md5sum="2778e4d3d7467cde64a42e4c7cb1aaed"/>
   <file name="categories.tpl" path="/design/standard/templates/appstore/pages" md5sum="7b20c0bf2d7c19b61d502a09db67e0f3"/>
   <file name="develop.tpl" path="/design/standard/templates/appstore/pages" md5sum="3b2a3eeb7772dfa55c8acafbbd46dc62"/>
-  <file name="discover.tpl" path="/design/standard/templates/appstore/pages" md5sum="c5137cda2b54c473a08ecf4c85af6fb2"/>
+  <file name="discover.tpl" path="/design/standard/templates/appstore/pages" md5sum="0125596f172a2c2340e1561b5cb53308"/>
   <file name="downloads.tpl" path="/design/standard/templates/appstore/pages" md5sum="c46e6995a728c802354baf30d852f871"/>
   <file name="history-detail.tpl" path="/design/standard/templates/appstore/pages" md5sum="d659c0df0fb5dd0df23f14bdd9244bdd"/>
   <file name="history.tpl" path="/design/standard/templates/appstore/pages" md5sum="f7520166c00aa45793db1383b83286cb"/>
@@ -70,7 +70,7 @@
   <file name="doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="ARCHITECTURE.md" path="/doc" md5sum="6229fa85daa1cb2d415515544a35a8f4"/>
   <file name="BUYING.md" path="/doc" md5sum="5edd5e6c2146b8a72e5a8cf79c68e13d"/>
-  <file name="CHANGELOG.md" path="/doc" md5sum="cc18c1ce30058b88f7566ed3226d2936"/>
+  <file name="CHANGELOG.md" path="/doc" md5sum="6ef97599b9348961e991333c63594045"/>
   <file name="COMMAND_LINE.md" path="/doc" md5sum="ea1b6e12a746fee6e42cb2b4bb198a75"/>
   <file name="CONFIGURATION.md" path="/doc" md5sum="5f1cec080ea00d6124bd2abc401f505a"/>
   <file name="DISPLAY_RULES.md" path="/doc" md5sum="b05ae4df0cfda80e5fbd8ce30a93716a"/>
@@ -81,8 +81,8 @@
   <file name="ger-de" path="/doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="DISPLAY_RULES.md" path="/doc/ger-de" md5sum="4aaef14bbdfd7c9f0e7bf27f0f7233d3"/>
   <file name="buyer-guide.md" path="/doc/ger-de" md5sum="1c99a1a242c55c1680bb5bf3024c1390"/>
-  <file name="extension.xml" md5sum="c13ca7a0968670066e70dd8a3477c6af"/>
-  <file name="ezinfo.php" md5sum="f721691673029a2f83088184bcfa4e61"/>
+  <file name="extension.xml" md5sum="96e34008b94b7a3e07bd4c65dd4d0042"/>
+  <file name="ezinfo.php" md5sum="36379b68e4e7caba80e65bfadc86a7a1"/>
   <file name="modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="appstore" path="/modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="action.php" path="/modules/appstore" md5sum="6b4c362bff565d630a8af81c38c7eac1"/>
@@ -136,4 +136,5 @@
   <file name="RemoveAndAdoptTest.php" path="/tests/unit" md5sum="cdbf182ea498c993cd4c403d2c5a5409"/>
   <file name="RunSpecTest.php" path="/tests/unit" md5sum="f5760debfd4150efffd0cac0053ccab9"/>
   <file name="SortTest.php" path="/tests/unit" md5sum="4fbabc12d8f244f73f8f821f1f580924"/>
+  <file name="TemplateSyntaxTest.php" path="/tests/unit" md5sum="6face711b36d8e5d07a83a960e633970"/>
 </extension>
