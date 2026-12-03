@@ -22,7 +22,7 @@
   <file name="expappstorenodes.php" path="/classes" md5sum="95b621dd24f5492f5880e8561c0b0460"/>
   <file name="expappstorepackagistsource.php" path="/classes" md5sum="4d2be9c90d4bad5a8a899a4f32256886"/>
   <file name="expappstorequeuehandler.php" path="/classes" md5sum="1f5e7cc0104715c62e8bca24867c2d0b"/>
-  <file name="expappstorerefresh.php" path="/classes" md5sum="39e80a7018d06a53e551ee3bc0a5da5f"/>
+  <file name="expappstorerefresh.php" path="/classes" md5sum="447de19d9ef18e6d988d2232738582d6"/>
   <file name="expappstorerun.php" path="/classes" md5sum="90f9b829a3d3d382bd523ef63b4fa1aa"/>
   <file name="expappstoresort.php" path="/classes" md5sum="0dce9d47c60b8300e093c2cb68454ccf"/>
   <file name="expappstoresource.php" path="/classes" md5sum="62f06d9d992f798dcd05db2c916f8544"/>
@@ -70,7 +70,7 @@
   <file name="doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="ARCHITECTURE.md" path="/doc" md5sum="6229fa85daa1cb2d415515544a35a8f4"/>
   <file name="BUYING.md" path="/doc" md5sum="5edd5e6c2146b8a72e5a8cf79c68e13d"/>
-  <file name="CHANGELOG.md" path="/doc" md5sum="b6f83a5a8d0a34248d07e1b34ba004a4"/>
+  <file name="CHANGELOG.md" path="/doc" md5sum="bcdd21276dbfe6f5e8cf5f5ac9f1ed7b"/>
   <file name="COMMAND_LINE.md" path="/doc" md5sum="ea1b6e12a746fee6e42cb2b4bb198a75"/>
   <file name="CONFIGURATION.md" path="/doc" md5sum="5f1cec080ea00d6124bd2abc401f505a"/>
   <file name="DISPLAY_RULES.md" path="/doc" md5sum="b05ae4df0cfda80e5fbd8ce30a93716a"/>
@@ -81,8 +81,8 @@
   <file name="ger-de" path="/doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="DISPLAY_RULES.md" path="/doc/ger-de" md5sum="4aaef14bbdfd7c9f0e7bf27f0f7233d3"/>
   <file name="buyer-guide.md" path="/doc/ger-de" md5sum="1c99a1a242c55c1680bb5bf3024c1390"/>
-  <file name="extension.xml" md5sum="083e3bd79277461f9f0a0da17b8e0a5d"/>
-  <file name="ezinfo.php" md5sum="e4cc7339da3e70d6fd73b0acaf87f594"/>
+  <file name="extension.xml" md5sum="f2cebcd11012276894b5ab2a8ecee1ef"/>
+  <file name="ezinfo.php" md5sum="5e3b6207f12998bd46beccc0e7916472"/>
   <file name="modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="appstore" path="/modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="action.php" path="/modules/appstore" md5sum="6b4c362bff565d630a8af81c38c7eac1"/>
