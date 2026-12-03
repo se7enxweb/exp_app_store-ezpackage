@@ -64,19 +64,51 @@ switch ( $page )
         $data = expAppStoreCatalog::discover( 12 );
         // the site's hand-written entries (appstore.ini [Curated]), by their directory category
         $data['curated'] = expAppStoreCurated::byCategory();
+        // the display rules ([DisplayRules]) hold for the curated entries too: an entry shows only when its package
+        // passes them (an entry without a package never does while they are on)
+        if ( expAppStoreDisplayRules::enabled() )
+        {
+            $visible = expAppStoreCatalog::visible();
+            foreach ( $data['curated'] as $key => $group )
+            {
+                $group['entries'] = array_values( array_filter( $group['entries'], function ( $entry ) use ( $visible )
+                {
+                    return !empty( $entry['packaged'] ) && isset( $visible[strtolower( (string)$entry['package'] )] );
+                } ) );
+                if ( $group['entries'] )
+                {
+                    $data['curated'][$key] = $group;
+                }
+                else
+                {
+                    unset( $data['curated'][$key] );
+                }
+            }
+            $data['curated'] = array_values( $data['curated'] );
+        }
+        $data['rules_on'] = expAppStoreDisplayRules::enabled();
         break;
 
     case 'search':
         $query = isset( $Params['Query'] ) ? trim( urldecode( (string)$Params['Query'] ) ) : '';
         $scope = isset( $Params['Scope'] ) && $Params['Scope'] === 'all' ? 'all' : 'exponential';
         $result = array( 'results' => array(), 'total' => 0, 'page' => 1, 'pages' => 1, 'error' => null );
+        // with the display rules on, a search covers the store's catalogue after the rules (no package a source finds
+        // elsewhere can show), and the all-of-Packagist scope is off
+        $rulesOn = expAppStoreDisplayRules::enabled();
+        if ( $rulesOn )
+        {
+            $scope = 'exponential';
+        }
         if ( $query !== '' )
         {
-            $result = expAppStoreSources::search( $query, (int)floor( $offset / $perPage ) + 1, $perPage, '',
-                $scope === 'all' ? '' : 'exponential-extension' );
+            $result = $rulesOn
+                ? expAppStoreCatalog::search( $query, (int)floor( $offset / $perPage ) + 1, $perPage )
+                : expAppStoreSources::search( $query, (int)floor( $offset / $perPage ) + 1, $perPage, '',
+                    $scope === 'all' ? '' : 'exponential-extension' );
         }
         $result['results'] = expAppStoreCatalog::markAll( $result['results'] );
-        $data = array( 'query' => $query, 'query_url' => rawurlencode( $query ), 'scope' => $scope, 'result' => $result );
+        $data = array( 'query' => $query, 'query_url' => rawurlencode( $query ), 'scope' => $scope, 'result' => $result, 'rules_on' => $rulesOn );
         $error = (string)$result['error'];
         break;
 
@@ -114,8 +146,17 @@ switch ( $page )
             $data['license'] = expAppStoreMarket::license( $appName );
             break;
         }
-        $app = expAppStoreCatalog::mark( $app );
+        // the display rules: an app they hide has no page here, unless this site has it installed (its Library and
+        // Updates rows link to it, with its status)
         $installed = expAppStoreCatalog::installed();
+        $decision = expAppStoreDisplayRules::decide( $app );
+        $here = isset( $installed[$appName] );
+        if ( !$decision['shown'] && !$here )
+        {
+            return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
+        }
+        $app = expAppStoreDisplayRules::annotate( expAppStoreCatalog::mark( $app ), $decision );
+        $app['hidden_by'] = $decision['shown'] ? '' : $decision['reason'];
         $row = expAppStoreInstaller::installedRow( $appName, $app );
         $releases = array_slice( expAppStoreGitHub::releases( $app['repository'] ), 0, 6 );
         $data = array(
@@ -221,7 +262,15 @@ switch ( $page )
                                    // a web address only (no ssh remote, no credentials in it)
                                    'repository' => isset( $row['source_url'] ) && preg_match( '#^https?://[^/@\s]+/[^\s@]+$#', (string)$row['source_url'] )
                                        ? preg_replace( '/\.git$/', '', (string)$row['source_url'] ) : '' );
+            // the official status; Library lists every installed app, a deprecated one nowhere (owner rule, display rules)
+            $shown[$key] = expAppStoreDisplayRules::annotate( $shown[$key] + ( $row['extension'] !== ''
+                ? expAppStoreDisplayRules::extensionStatus( eZExtension::baseDirectory() . '/' . $row['extension'] ) : array() ) );
+            if ( expAppStoreDisplayRules::hiddenAsDeprecated( $shown[$key] ) )
+            {
+                unset( $shown[$key] );
+            }
         }
+        $shown = array_values( $shown );
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
         $sortSpec = array(
             'columns' => array(
@@ -235,7 +284,8 @@ switch ( $page )
             'default' => 'app', 'order' => 'asc', 'rows' => 'rows',
             'base' => 'appstore/view/library' . ( $filter !== 'apps' ? '/(filter)/' . $filter : '' ),
         );
-        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode()
+                                   . '|' . expAppStoreDisplayRules::settingsKey() );
         break;
 
     case 'updates':
@@ -244,11 +294,19 @@ switch ( $page )
         $data['stale'] = expAppStoreHttp::$stale;
         $data['runs'] = expAppStoreRun::fetchList( 5 );
         $data['blocked'] = expAppStoreRun::blockedReason();
-        $data['cache_key'] = sha1( $library->stateKey() . '|' . @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . $data['blocked'] . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . $data['blocked'] . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode()
+                                   . '|' . expAppStoreDisplayRules::settingsKey() );
         $rank = array( 'update' => 0, 'branch' => 1, 'unknown' => 2, 'current' => 3 );
         foreach ( $data['rows'] as $key => $row )
         {
             $data['rows'][$key]['state_rank'] = $rank[$row['state']];
+            // Updates lists every installed app, a deprecated one nowhere (owner rule, display rules)
+            $data['rows'][$key] = expAppStoreDisplayRules::annotate( $data['rows'][$key] + ( !empty( $row['extension'] )
+                ? expAppStoreDisplayRules::extensionStatus( eZExtension::baseDirectory() . '/' . $row['extension'] ) : array() ) );
+            if ( expAppStoreDisplayRules::hiddenAsDeprecated( $data['rows'][$key] ) )
+            {
+                unset( $data['rows'][$key] );
+            }
         }
         $sortSpec = array(
             'columns' => array(
@@ -298,6 +356,8 @@ switch ( $page )
             foreach ( $data['apps'] as $index => $app )
             {
                 $data['apps'][$index]['state_rank'] = $app['has_update'] ? 0 : ( $app['installed'] !== '' ? 1 : 2 );
+                // the store's own order (Supported before Approved, then downloads), the default of the page
+                $data['apps'][$index]['listed_order'] = $index;
             }
             $data['category'] = $category;
             $data['label'] = $labels[$category];
@@ -308,8 +368,9 @@ switch ( $page )
                     'downloads' => array( 'field' => 'downloads', 'type' => 'number' ),
                     'stars'     => array( 'field' => 'favers', 'type' => 'number' ),
                     'here'      => array( 'field' => 'state_rank', 'type' => 'number' ),
+                    'listed'    => array( 'field' => 'listed_order', 'type' => 'number' ),
                 ),
-                'default' => 'downloads', 'order' => 'desc', 'rows' => 'apps', 'paged' => true,
+                'default' => 'listed', 'order' => 'asc', 'rows' => 'apps', 'paged' => true,
                 'base' => 'appstore/view/categories/(category)/' . $category . $viewParam,
             );
         }
@@ -430,6 +491,18 @@ switch ( $page )
             'can_install' => expAppStore::canInstall(),
         );
         $data['hosts'] = array_values( $nodes['hosts'] );
+        // the Display rules panel (read only): each rule of appstore.ini [DisplayRules] with the number of the
+        // catalogue's apps it hides, and the explanation for one package: information/(vendor)/<v>/(package)/<p>
+        $catalogue = expAppStoreSources::catalogue();
+        $data['rules'] = expAppStoreDisplayRules::report( $catalogue );
+        $data['explain'] = null;
+        if ( expAppStore::isPackageName( $appName ) )
+        {
+            $subject = isset( $catalogue[$appName] ) ? $catalogue[$appName] : expAppStoreSources::app( $appName );
+            $data['explain'] = expAppStoreDisplayRules::decide( $subject ? $subject : array( 'name' => $appName ) );
+            $data['explain']['known'] = (bool)$subject;
+            $data['explain']['type'] = $subject && isset( $subject['type'] ) ? (string)$subject['type'] : '';
+        }
         $sortSpec = array(
             'columns' => array(
                 'node'   => array( 'field' => 'name', 'type' => 'text' ),

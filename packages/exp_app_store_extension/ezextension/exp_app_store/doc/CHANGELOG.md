@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.1.1 (2026-12-03)
+
+- Added: display rules (appstore.ini [DisplayRules], doc/DISPLAY_RULES.md in English and German): every list of apps
+  the site does not have (Discover, Categories, Downloads, Search, an app's page, Featured, the curated entries) passes
+  through a type gate (exponential-extension; ezpublish-legacy-extension only with AllowLegacyType), a status gate
+  (Supported or Approved; Deprecated never), an owner-reviewed allow list (RequireApproval=enabled, ApprovedPackages[]),
+  the exclusion of the packages every installation has (DefaultInstalledPackages[], and with HideKernelRequirements what
+  the installation requires through the kernel and php-floor; ExclusionMode=separate or combined; a default-installed
+  component package is always hidden) and mass exclusions (ExcludePatterns[] glob or regular expression,
+  ExcludeTypes[], ExcludePackages[]), whatever source an app comes from. With the rules on, a search covers the store's
+  catalogue after the rules, and a hidden app has no page unless the site has it installed.
+- Added: the official status of a package, read from composer.json extra.exponential.status (and replaced-by), ezinfo.php
+  'Official status' ('Replaced by'), extension.xml <status>, or the store's own list (PackageStatus[], ReplacedBy[]).
+  Library and Updates show it, a deprecated app with what replaces it.
+- Added: a read-only Display rules panel on Information: each rule with its settings and how many apps it hides, and the
+  lookup "Why is a package shown or hidden?" (appstore/view/information/(vendor)/<v>/(package)/<p>).
+- Updated: the list in force (owner, 2026-12-03): RequireApproval=enabled with eleven packages on the allow list
+  (sevenx_payment_stripe, sevenx_paypal, ezauthorize, sevenx_valkey_cache, sevenx_valkey, ticketsystem, ezpm, adminaid,
+  bcurlaliaswithdash, cjw-bootstrap5, expmcp), none installed by default in Exponential 6.0.15, their labels in
+  PackageStatus[]; DefaultInstalledPackages[] holds the 49 se7enxweb requirements of the 6.0.15 kernel and the 42
+  packages of the php-floor lines, and HideKernelRequirements adds what the installation itself requires.
+- Updated: one package type on every surface: [Source_packagist] Types[] lists only exponential-extension (it listed six
+  types, libraries, kernels and metapackages among them).
+- Added: an approved paid app that no public source lists (expmcp, delivered from a registry with a license key) shows
+  in Discover from the answer of a store that sells it ([Market] Stores, market/api/app with the package's type).
+- Added: the fourth official status, Official Community Project (composer.json "community", ezinfo.php 'Community
+  Project'): published on Packagist and the registries, never shown in the stores unless ShowCommunity=enabled (default
+  disabled, for later, case by case); an installed one stays in Library and Updates.
+- Updated: approved apps no source's catalogue holds (another vendor, a paid app) are kept in
+  <var>/appstore/approved-extras.json, built only when that list of names changes and renewed by the refresh timer, so
+  Discover, Search and Categories stay fast with an allow list of some 250 packages.
+- Updated: a deprecated package is shown nowhere, not even in Library and Updates; every other installed package stays
+  there, approved or not.
+- Added: eZ Platform, Ibexa and Exponential Platform bundles are not offered at this time (owner, 2026-12-03): the rule
+  platform-bundle hides the types symfony-bundle, ezplatform-bundle and ibexa-bundle and the names of
+  PlatformBundlePatterns[] (se7enxweb/exponential-platform*, */*-bundle, ezsystems/*, ibexa/*, */ez*-bundle,
+  */ezplatform*, */ibexa*, netgen/*-bundle); ShowPlatformBundles=enabled offers them later.
+- Added: every app card and app page shows its official status (Supported, Approved) with the shared badge, and the
+  compatibility "Exponential 6"; Supported apps come before Approved ones in Discover, a category and the search, and
+  fill the featured row after the [Featured] Apps[].
+- Added: the Develop page says how a package gets listed: a request on a store site (market/listing), a review, then
+  the owner's approval.
+- Updated: exp_app_store states its own status (Supported) in composer.json, ezinfo.php and extension.xml.
+
 ## 1.1.0 (2026-12-02)
 
 - Added: buying an app from the admin (policy appstore/buy, appstore.ini [Market] Stores): an app page shows what the
