@@ -45,10 +45,26 @@ Copy the settings you change into `settings/override/appstore.ini.append.php`.
 app goes to the category whose words match its name, keywords and description best) and `TypeCategory[<type>]=<id>`
 for the rest.
 
+## [Curated]
+
+Hand-written entries of the site, such as an extension directory of content objects (exponential.earth's
+/extensions): `Enabled=enabled`, the root (`RootNodeID` or `RootRemoteID`), `ClassIdentifier` and
+`Attributes[<role>]=<attribute>` for the roles package, brief, intro, version, status, compatible, url, image, icon
+and screenshots. An entry is found by its package name and shown on the app's page above the sources' data (the
+curated description, screenshots, version, compatibility, link and its directory category, the parent folder) and on
+Discover by category. The entries are read with the visibility ignored, so the directory can be hidden once the store
+shows it; an entry without a package name is listed as "not yet packaged". Off by default.
+
+The entries are read once and kept in `<var>/appstore/curated.json` until something below the root changes (its
+`modified_subnode`), the settings change, or `CacheTTL` seconds pass (3600); the refresh builds them again. An app's
+page fetches only its own hand-written text.
+
 ## [Install]
 
 | Setting | Meaning |
 |---|---|
+| `Enabled` | `enabled` (default) or `disabled`: the store is browsed but nothing is installed from the administration; every install button and run shows `DisabledNote` (for a site whose other nodes an install cannot reach yet) |
+| `DisabledNote` | the text shown instead of the install buttons when `Enabled=disabled` |
 | `DefaultMethod` | `composer` or `git` |
 | `Methods[]` | the methods the admin may choose |
 | `LocalChanges` | `refuse` (stop) or `stash` (git stash first); the form can choose per run |

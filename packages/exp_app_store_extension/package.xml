@@ -17,7 +17,7 @@
     </maintainer>
   </maintainers>
   <packaging>
-    <timestamp>1796194674</timestamp>
+    <timestamp>1796261493</timestamp>
     <host>localhost</host>
   </packaging>
   <documents>
@@ -30,7 +30,7 @@
   </changelog>
   <simple-files/>
   <version>
-    <number>1.0</number>
+    <number>1.1</number>
     <release>0</release>
   </version>
   <licence>GPL</licence>

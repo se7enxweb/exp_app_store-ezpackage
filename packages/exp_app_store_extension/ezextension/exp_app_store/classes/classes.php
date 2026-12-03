@@ -27,6 +27,8 @@ foreach ( array(
     'expAppStoreRefresh'                  => 'expappstorerefresh.php',
     'expAppStoreConstraint'               => 'expappstoreconstraint.php',
     'expAppStoreSort'                     => 'expappstoresort.php',
+    'expAppStoreCurated'                  => 'expappstorecurated.php',
+    'expAppStoreMarket'                   => 'expappstoremarket.php',
 ) as $expAppStoreClass => $expAppStoreFile )
 {
     if ( !class_exists( $expAppStoreClass, false ) && !class_exists( $expAppStoreClass ) )

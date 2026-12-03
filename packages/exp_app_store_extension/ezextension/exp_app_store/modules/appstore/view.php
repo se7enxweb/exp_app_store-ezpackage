@@ -19,6 +19,10 @@ if ( method_exists( 'expAppStoreHttp', 'resetMemo' ) ) // a worker started befor
 }
 expAppStoreSources::reset();
 expAppStoreCatalog::reset();
+if ( method_exists( 'expAppStoreCurated', 'reset' ) )
+{
+    expAppStoreCurated::reset();
+}
 expAppStore::setMode( null );
 
 $Module = $Params['Module'];
@@ -58,6 +62,8 @@ switch ( $page )
 {
     case 'discover':
         $data = expAppStoreCatalog::discover( 12 );
+        // the site's hand-written entries (appstore.ini [Curated]), by their directory category
+        $data['curated'] = expAppStoreCurated::byCategory();
         break;
 
     case 'search':
@@ -75,15 +81,37 @@ switch ( $page )
         break;
 
     case 'app-detail':
-        if ( !expAppStore::isPackageName( $appName ) )
+        // an extension installed as plain files has no package name: (extension)/<dir>
+        $extensionParam = isset( $Params['Extension'] ) ? (string)$Params['Extension'] : '';
+        if ( $appName === '' && preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $extensionParam ) )
+        {
+            $appName = 'extension:' . $extensionParam;
+        }
+        elseif ( !expAppStore::isPackageName( $appName ) )
         {
             return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
         }
-        $app = expAppStoreSources::app( $appName );
+        $app = strpos( $appName, 'extension:' ) === 0 ? null : expAppStoreSources::app( $appName );
         if ( !$app )
         {
-            $error = expAppStoreHttp::$error ? expAppStoreHttp::$error : 'No source has ' . $appName;
-            $data = array( 'name' => $appName, 'app' => null );
+            // no source knows it (local only, or gone from its source): what this site has of it, its runs here,
+            // and the way to remove it; no error, a notice on the page says so
+            $localRow = null;
+            foreach ( expAppStoreCatalog::installed() as $candidate )
+            {
+                if ( $candidate['name'] === $appName || ( $extensionParam !== '' && $candidate['extension'] === $extensionParam ) )
+                {
+                    $localRow = $candidate;
+                    break;
+                }
+            }
+            $data = array( 'name' => $appName, 'app' => null, 'row' => $localRow, 'source_error' => (string)expAppStoreHttp::$error,
+                           'runs' => expAppStoreRun::fetchList( 10, $localRow ? $localRow['name'] : $appName ),
+                           'title' => expAppStore::title( strpos( $appName, 'extension:' ) === 0 ? substr( $appName, 10 ) : $appName ),
+                           'curated' => expAppStoreCurated::forPackage( $appName ) );
+            // a private paid app no source lists without a key: the stores that sell it, the key this site holds
+            $data['market'] = expAppStoreMarket::offers( $appName );
+            $data['license'] = expAppStoreMarket::license( $appName );
             break;
         }
         $app = expAppStoreCatalog::mark( $app );
@@ -103,7 +131,12 @@ switch ( $page )
             'github'    => expAppStoreGitHub::slug( $app['repository'] ),
             'categories' => expAppStore::categories(),
             'blocked'   => expAppStoreRun::blockedReason(),
+            // the site's hand-written entry of this package (appstore.ini [Curated]), shown above the sources' data
+            'curated'   => expAppStoreCurated::forPackage( $appName ),
             'runner'    => expAppStoreRun::runner(),
+            // the stores (appstore.ini [Market] Stores) that sell it, and the license key this site holds for it
+            'market'    => expAppStoreMarket::offers( $appName ),
+            'license'   => expAppStoreMarket::license( $appName ),
         );
         foreach ( $data['versions'] as $key => $version )
         {
@@ -230,7 +263,9 @@ switch ( $page )
         break;
 
     case 'downloads':
-        // every app of the catalogue, a page at a time; # is its place by downloads
+        // every app of the catalogue, a page at a time; # is its place by downloads. A page of the ranking holds
+        // [AppStore] DownloadsPerPage apps (48): the stores' own Downloads pages show one page of it
+        $perPage = max( $perPage, (int)expAppStore::setting( 'AppStore', 'DownloadsPerPage', 48 ) );
         $data = expAppStoreCatalog::downloads( 0 );
         foreach ( $data['apps'] as $index => $app )
         {
@@ -329,11 +364,14 @@ switch ( $page )
         foreach ( $data['runs'] as $key => $run )
         {
             $data['runs'][$key]['nodes_text'] = implode( ', ', (array)$run['nodes'] );
+            $data['runs'][$key]['title'] = expAppStore::title( strpos( $run['package'], 'extension:' ) === 0 ? substr( $run['package'], 10 ) : $run['package'] );
+            $data['runs'][$key]['tint'] = expAppStore::tint( $run['package'] );
             $data['runs'][$key]['state'] = $run['rolled_back_by'] !== '' ? 'rolled back' : $run['status'];
         }
         $sortSpec = array(
             'columns' => array(
                 'when'  => array( 'field' => 'created', 'type' => 'date' ),
+                'app'   => array( 'field' => 'title', 'type' => 'text' ),
                 'what'  => array( 'field' => 'label', 'type' => 'text' ),
                 'nodes' => array( 'field' => 'nodes_text', 'type' => 'text' ),
                 'who'   => array( 'field' => 'user', 'type' => 'text' ),
@@ -434,6 +472,7 @@ $tpl->setVariable( 'mode', $mode );
 $tpl->setVariable( 'mode_param', $modeParam );
 $tpl->setVariable( 'other_mode', $mode === 'static' ? 'dynamic' : 'static' );
 $tpl->setVariable( 'can_install', expAppStore::canInstall() );
+$tpl->setVariable( 'can_buy', expAppStore::canBuy() );
 $tpl->setVariable( 'blocked', expAppStoreRun::blockedReason() );
 // where a run started from a list comes back to
 $tpl->setVariable( 'back', '/appstore/view/' . $page . ( $sort ? substr( $sort['base'], strlen( 'appstore/view/' . $page ) ) . $sort['param'] : '' ) );
@@ -443,8 +482,22 @@ $tpl->setVariable( 'stale', expAppStoreHttp::$stale );
 $tpl->setVariable( 'categories', expAppStore::categories() );
 $tpl->setVariable( 'pages', expAppStore::pages() );
 $http = eZHTTPTool::instance();
-$tpl->setVariable( 'flash_error', $http->hasSessionVariable( 'AppStoreError' ) ? (string)$http->sessionVariable( 'AppStoreError' ) : '' );
-$http->removeSessionVariable( 'AppStoreError' );
+// the error a run could not start with (appstore/action), shown once. Only looked for in a session that exists: asking
+// (or removing) with the default forceStart opened a session, and its cookie, for every anonymous visitor, so no
+// cache could keep the store's public pages
+$flash = $http->hasSessionVariable( 'AppStoreError', false ) ? (string)$http->sessionVariable( 'AppStoreError' ) : '';
+$tpl->setVariable( 'flash_error', $flash );
+if ( $flash !== '' )
+{
+    $http->removeSessionVariable( 'AppStoreError' );
+}
+// a notice of the purchase flow (appstore/bought, appstore/request), shown once, the same way
+$notice = $http->hasSessionVariable( 'AppStoreNotice', false ) ? (string)$http->sessionVariable( 'AppStoreNotice' ) : '';
+$tpl->setVariable( 'flash_notice', $notice );
+if ( $notice !== '' )
+{
+    $http->removeSessionVariable( 'AppStoreNotice' );
+}
 
 $titles = array( 'discover' => 'Discover', 'search' => 'Search', 'app-detail' => 'App', 'library' => 'Library', 'updates' => 'Updates',
                  'downloads' => 'Downloads', 'categories' => 'Categories', 'sources' => 'Sources', 'history' => 'History',

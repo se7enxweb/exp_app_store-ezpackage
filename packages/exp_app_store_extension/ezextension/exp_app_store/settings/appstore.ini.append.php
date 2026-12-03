@@ -24,6 +24,8 @@ Pages[]=information
 Pages[]=remove
 # Apps per page of a search or a category.
 PerPage=24
+# Apps on one page of Downloads, the ranking (at least PerPage)
+DownloadsPerPage=48
 
 [Cache]
 # Where the answers of the sources are kept. Empty: <cache directory>/appstore (var/<site>/cache/appstore),
@@ -37,6 +39,7 @@ TTL[search]=3600
 TTL[vendor]=21600
 TTL[package]=21600
 TTL[releases]=21600
+TTL[market]=3600
 # Seconds a source may take to answer one request.
 Timeout=12
 # What a page request may fetch itself: missing (only an answer that was never fetched, such as a new search or an
@@ -134,12 +137,42 @@ TypeCategory[metapackage]=libraries
 TypeCategory[project]=projects
 TypeCategory[ezpublish-legacy]=projects
 
+[Curated]
+# Hand-written entries of the site (an extension directory of content objects, such as exponential.earth's
+# /extensions): found by their package name, shown on the app's page above the sources' data and on Discover by
+# their directory category (the parent folder). Read with the visibility ignored, so the directory can be hidden
+# once the store shows it. An entry without a package name is listed as "not yet packaged". doc/CONFIGURATION.md.
+Enabled=disabled
+# The root of the entries: a node id, or the remote id of its object (the remote id wins when both are set)
+RootNodeID=
+RootRemoteID=
+ClassIdentifier=project
+# The entries are kept in <var>/appstore/curated.json until something below the root changes, its settings change,
+# or this many seconds pass (the refresh builds them again)
+CacheTTL=3600
+# The attribute of each role in that class
+Attributes[]
+Attributes[package]=composer
+Attributes[brief]=brief
+Attributes[intro]=intro
+Attributes[version]=version
+Attributes[status]=status
+Attributes[compatible]=compatible_with
+Attributes[url]=external_url
+Attributes[image]=screenshot
+Attributes[icon]=icon
+Attributes[screenshots]=screenshots
+
 [Install]
 # How an app is installed, updated and rolled back (doc/INSTALLING_APPS.md):
 #   composer: composer require of the exact version, with a snapshot of composer.json and composer.lock taken
 #             before (ezupdate), so a rollback restores both and runs composer install;
 #   git:      a clone of the package's repository at the release tag in extension/<name> (git_manager), so a
 #             rollback checks out the commit that was there before.
+# disabled: the store is browsed, nothing is installed from the administration; every install button and run shows
+# DisabledNote instead (for a site whose nodes an install cannot reach yet). Default: enabled.
+Enabled=enabled
+DisabledNote=
 DefaultMethod=composer
 Methods[]
 Methods[]=composer
@@ -189,5 +222,15 @@ KeepRuns=200
 # The name of a secret (Setup > Secrets) holding an SSH key or token for private git repositories, per host:
 # KeySecret[github.com]=appstore_github_deploy_key
 KeySecret[]
+
+[Market]
+# Buying apps from the admin (policy appstore/buy): the App Markets (exp_app_market) whose apps the app pages offer
+# with a Buy button. The checkout runs on the store; back here, the license key is claimed from that store only and
+# kept in the secret store (Setup > Secrets) as appstore_license_<vendor>_<name>, then the app installs itself with
+# Composer, the key handed to Composer for that run only. Stores[<id>]=<https address of the store site>.
+Enabled=enabled
+Stores[]
+Stores[sevenx]=https://appstore.se7enx.com
+Stores[exponential]=https://appstore.exponential.earth
 
 */ ?>
