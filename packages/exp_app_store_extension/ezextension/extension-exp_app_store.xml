@@ -9,13 +9,13 @@
   <file name="classes.php" path="/classes" md5sum="85c5f4a7481beed41fc25c923af20955"/>
   <file name="expappstore.php" path="/classes" md5sum="3cfc5db576e28bd601742a7297a6ad2f"/>
   <file name="expappstoreapply.php" path="/classes" md5sum="0ab9aa5988caef16f4fefb03df3a573a"/>
-  <file name="expappstorecatalog.php" path="/classes" md5sum="7d6c93aceb0a789526178ccede6996e3"/>
+  <file name="expappstorecatalog.php" path="/classes" md5sum="69a4f666b57e64765ff2a9792aa7f885"/>
   <file name="expappstorecomposerrepositorysource.php" path="/classes" md5sum="8e6d9ff519fb3bdfc5638ca414326659"/>
   <file name="expappstoreconstraint.php" path="/classes" md5sum="1bf22687e9b625648e424d7c4f492fb2"/>
   <file name="expappstorecurated.php" path="/classes" md5sum="3e3e1844fcbb62b28cf79248efaa16fb"/>
   <file name="expappstoredisplayrules.php" path="/classes" md5sum="3aa9a76f6010a11d462cb5344db8558d"/>
   <file name="expappstoregithub.php" path="/classes" md5sum="c82106511fe73705b25514374ca4d868"/>
-  <file name="expappstorehttp.php" path="/classes" md5sum="908fb341aae28f81020d287690720afb"/>
+  <file name="expappstorehttp.php" path="/classes" md5sum="f548d0d06eb1c456bdd5ab27e0615fa9"/>
   <file name="expappstoreinstaller.php" path="/classes" md5sum="70de619c4e972fc3a76e19d72af7d409"/>
   <file name="expappstorelibrary.php" path="/classes" md5sum="2ac811bb3a59a65b4ff6f2937d15422b"/>
   <file name="expappstoremarket.php" path="/classes" md5sum="766647996981e2d621ea0c2ad99afe7b"/>
@@ -70,7 +70,7 @@
   <file name="doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="ARCHITECTURE.md" path="/doc" md5sum="6229fa85daa1cb2d415515544a35a8f4"/>
   <file name="BUYING.md" path="/doc" md5sum="5edd5e6c2146b8a72e5a8cf79c68e13d"/>
-  <file name="CHANGELOG.md" path="/doc" md5sum="6ef97599b9348961e991333c63594045"/>
+  <file name="CHANGELOG.md" path="/doc" md5sum="b6f83a5a8d0a34248d07e1b34ba004a4"/>
   <file name="COMMAND_LINE.md" path="/doc" md5sum="ea1b6e12a746fee6e42cb2b4bb198a75"/>
   <file name="CONFIGURATION.md" path="/doc" md5sum="5f1cec080ea00d6124bd2abc401f505a"/>
   <file name="DISPLAY_RULES.md" path="/doc" md5sum="b05ae4df0cfda80e5fbd8ce30a93716a"/>
@@ -81,8 +81,8 @@
   <file name="ger-de" path="/doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="DISPLAY_RULES.md" path="/doc/ger-de" md5sum="4aaef14bbdfd7c9f0e7bf27f0f7233d3"/>
   <file name="buyer-guide.md" path="/doc/ger-de" md5sum="1c99a1a242c55c1680bb5bf3024c1390"/>
-  <file name="extension.xml" md5sum="96e34008b94b7a3e07bd4c65dd4d0042"/>
-  <file name="ezinfo.php" md5sum="36379b68e4e7caba80e65bfadc86a7a1"/>
+  <file name="extension.xml" md5sum="083e3bd79277461f9f0a0da17b8e0a5d"/>
+  <file name="ezinfo.php" md5sum="e4cc7339da3e70d6fd73b0acaf87f594"/>
   <file name="modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="appstore" path="/modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="action.php" path="/modules/appstore" md5sum="6b4c362bff565d630a8af81c38c7eac1"/>
@@ -92,7 +92,7 @@
   <file name="progress.php" path="/modules/appstore" md5sum="050ab78771188830d8b5cbf9d937362b"/>
   <file name="request.php" path="/modules/appstore" md5sum="a72c76b3a5e52efc2115e295ebaaee9a"/>
   <file name="search.php" path="/modules/appstore" md5sum="3ad7adfecc12ba11d8532cdf0a13a45e"/>
-  <file name="view.php" path="/modules/appstore" md5sum="e50776f22f1a3897d0f46c8f936974d3"/>
+  <file name="view.php" path="/modules/appstore" md5sum="857b6eb05481b0e631a55cf6feff736a"/>
   <file name="phpunit.xml.dist" md5sum="b4e4f29b7a1f3c46aadd98bde5c086c7"/>
   <file name="settings" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="appstore.ini.append.php" path="/settings" md5sum="1ea2a983d657b6cbfcdca07065a1a6cd"/>
@@ -128,6 +128,7 @@
   <file name="unit" path="/tests" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="AdminStylingTest.php" path="/tests/unit" md5sum="d0e8c1158a9460b346b64ce1375348d1"/>
   <file name="ConstraintTest.php" path="/tests/unit" md5sum="26054281cc90fdb41e3f0ae3880aad01"/>
+  <file name="DetailAndNotFoundTest.php" path="/tests/unit" md5sum="81232d23e4a8ec0df3374568bcf1165b"/>
   <file name="DisplayRulesTest.php" path="/tests/unit" md5sum="ee8c0336d5c1acdfe0db37925b7eaeab"/>
   <file name="HelpersTest.php" path="/tests/unit" md5sum="940de3668832e61cb469862fc8e0e403"/>
   <file name="LibraryAndUpdatesTest.php" path="/tests/unit" md5sum="604abc7dd545c4f1134255694836090a"/>
