@@ -41,9 +41,21 @@ Copy the settings you change into `settings/override/appstore.ini.append.php`.
 
 ## [Featured], [Categories]
 
-`[Featured] Apps[]`: the banners of Discover. `[Categories] List[<id>]=<label>`, `Keywords[<id>]=<word;word>` (an
-app goes to the category whose words match its name, keywords and description best) and `TypeCategory[<type>]=<id>`
-for the rest.
+`[Featured] Apps[]`: the banners of Discover.
+
+`[Categories]`:
+
+| Setting | Meaning |
+| --- | --- |
+| `List[<id>]=<label>` | the categories, in the order of the Categories page; one without apps is not shown |
+| `SubcategoryList[<id>]=<label>` | the subcategories, the tabs of a category page (`appstore/view/categories/(category)/<id>/(sub)/<id>`) |
+| `SubcategoryOf[<sub id>]=<category id>` | the category each subcategory belongs to |
+| `Packages[<vendor/name>]=<sub id or category id>` | where an app is listed, by name; wins over the keywords |
+| `Keywords[<id>]=<word;word>` | for an app `Packages[]` does not place: the category whose words match its name, keywords and description best |
+| `TypeCategory[<type>]=<id>` | for the rest, by Composer type |
+
+The shipped taxonomy (twelve categories, 26 subcategories) and `Packages[]` are written together with
+`[DisplayRules] ApprovedPackages[]` from the official status list, so every listed app has its place.
 
 ## [Curated]
 
@@ -75,3 +87,24 @@ page fetches only its own hand-written text.
 | `Runner` | `auto` (the default: the command line runs it directly; the admin within the request when every node is this machine and needs no other user, else as a job of expqueue), `expqueue` or `sync` (see INSTALLING_APPS.md) |
 | `KeepRuns` | how many runs the history keeps |
 | `KeySecret[<host>]` | the name of a secret with the SSH key or HTTPS token for private repositories on that host |
+
+## [DisplayRules]
+
+Which apps the store shows, on every surface (appstore.se7enx.com, appstore.exponential.earth, each site's admin):
+type gate, status gate, allow list, default-installed exclusion and mass exclusions. Every setting, the order of the
+rules and the shipped safe default are explained in [DISPLAY_RULES.md](DISPLAY_RULES.md).
+
+| Setting | Meaning |
+|---|---|
+| `Enabled` | `enabled` (default) or `disabled` (every app of the sources is shown) |
+| `RequireApproval` | `enabled` (default): only `ApprovedPackages[]` |
+| `ApprovedPackages[]` | the owner-reviewed allow list |
+| `AllowLegacyType` | `disabled` (default); `enabled` lets `ezpublish-legacy-extension` through the type gate |
+| `AllowedStatuses[]` | `supported`, `approved` |
+| `PackageStatus[<name>]`, `ReplacedBy[<name>]` | the store's own status list |
+| `ApprovedImpliesStatus` | the status of an approved package that states none (`approved`) |
+| `ExclusionMode` | `separate` (default) or `combined` |
+| `DefaultInstalledPackages[]` | the packages every installation of the release line has |
+| `HideKernelRequirements`, `KernelPackages[]` | also hide what this installation requires through the kernel and php-floor |
+| `ComponentPatterns[]` | component libraries; one installed by default is always hidden |
+| `ExcludePatterns[]`, `ExcludeTypes[]`, `ExcludePackages[]` | mass exclusions (glob or regular expression, types, names) |

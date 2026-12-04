@@ -45,6 +45,13 @@ class expAppStoreRefresh
 
         $names = array_merge( (array)expAppStore::setting( 'Featured', 'Apps', array() ), array_keys( $result['rows'] ) );
         $catalogue = expAppStoreSources::catalogue();
+        // every app the store lists (the display rules on): its page's answers fetched now, so no visitor waits for a
+        // source on the first view of an app page
+        if ( class_exists( 'expAppStoreDisplayRules' ) && expAppStoreDisplayRules::enabled() )
+        {
+            expAppStoreCatalog::reset();
+            $names = array_merge( $names, array_keys( expAppStoreDisplayRules::filter( $catalogue ) ) );
+        }
         foreach ( array_unique( $names ) as $name )
         {
             if ( !isset( $catalogue[$name] ) )
@@ -62,11 +69,26 @@ class expAppStoreRefresh
             }
         }
         $tell( sprintf( 'app pages: %d', $report['details'] ) );
+        // what the stores sell of every listed app, and of every approved one (a paid app no source lists): an app
+        // page shows the stores' offers, and a page request never waits for a store when an answer is kept
+        if ( class_exists( 'expAppStoreMarket' ) && expAppStoreMarket::enabled() )
+        {
+            $market = array_unique( array_merge( $names, class_exists( 'expAppStoreDisplayRules' ) ? expAppStoreDisplayRules::approved() : array() ) );
+            $sold = 0;
+            foreach ( $market as $name )
+            {
+                $sold += expAppStoreMarket::offers( $name ) ? 1 : 0;
+            }
+            $tell( sprintf( 'store offers: %d apps asked, %d sold by a store', count( $market ), $sold ) );
+        }
         expAppStore::writeJson( expAppStore::runDir() . '/refresh.json', array( 'time' => time(), 'report' => $report ) );
         // the pages' caches, built now so the first page after a refresh does not build them
         expAppStoreSources::reset();
         expAppStoreSources::catalogue();
         expAppStoreUpdates::cached( new expAppStoreLibrary() );
+        // the approved apps no source's catalogue holds (another vendor, a paid app a store sells), fetched now
+        $extras = expAppStoreCatalog::approvedExtras( expAppStoreSources::catalogue(), true );
+        $tell( sprintf( 'approved apps outside the catalogue: %d', count( $extras ) ) );
         // the site's hand-written entries ([Curated], when the siteaccess of this run has them), read once here
         if ( class_exists( 'expAppStoreCurated' ) && class_exists( 'eZContentObjectTreeNode' ) && expAppStoreCurated::enabled() )
         {

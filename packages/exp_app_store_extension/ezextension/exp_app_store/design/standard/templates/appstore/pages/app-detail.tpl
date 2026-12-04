@@ -13,8 +13,9 @@
         <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$data.name|wash}</code></p>
     </div>
 </header>
-<div class="a4-notice is-info" role="status"><strong class="a4-notice-title">{'Not in any source'|i18n( 'extension/exp_app_store' )}</strong>
-    <span>{if $as_local}{'No source of this site lists it: it is installed here only (as files, a git working copy or a package of another repository), so the App Store has no releases of it to install or update.'|i18n( 'extension/exp_app_store' )}{else}{'No source of this site lists it, and this site does not have it.'|i18n( 'extension/exp_app_store' )}{/if}{if $data.source_error} ({$data.source_error|wash}){/if}</span></div>
+{* a paid app that a store sells needs no notice: its offer below says where it comes from *}
+{if or( $as_local, $data.market|count|eq( 0 ) )}<div class="a4-notice is-info" role="status"><strong class="a4-notice-title">{'Not in any source'|i18n( 'extension/exp_app_store' )}</strong>
+    <span>{if $as_local}{'No source of this site lists it: it is installed here only (as files, a git working copy or a package of another repository), so the App Store has no releases of it to install or update.'|i18n( 'extension/exp_app_store' )}{else}{'No source of this site lists it, and this site does not have it.'|i18n( 'extension/exp_app_store' )}{/if}{if $data.source_error} ({$data.source_error|wash}){/if}</span></div>{/if}
 {if and( is_set( $data.curated ), $data.curated )}{include uri='design:appstore/parts/curated.tpl' entry=$data.curated}{/if}
 {include uri='design:appstore/parts/market.tpl' offers=$data.market license=$data.license package=$data.name can_buy=$can_buy}
 {if $as_local}
@@ -44,13 +45,16 @@
 {def $as_app = $data.app
      $as_row = $data.row
      $as_parts = $as_app.name|explode( '/' )
-     $as_self = concat( '/appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )}
+     $as_self = concat( '/appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )
+     $as_sub = first_set( $as_app.subcategory, '' )}
 <nav class="a4-crumbs" aria-label="{'Where you are'|i18n( 'extension/exp_app_store' )}">
     <a href={'appstore/view/discover'|ezurl}>{'Discover'|i18n( 'extension/exp_app_store' )}</a>
     <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span>
     <a href={concat( 'appstore/view/categories/(category)/', $as_app.category )|ezurl}>{$data.categories[$as_app.category]|wash}</a>
     <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span>
-    <span aria-current="page">{$as_app.title|wash}</span>
+    {if $as_sub}<a href={concat( 'appstore/view/categories/(category)/', $as_app.category, '/(sub)/', $as_sub )|ezurl}>{$data.subcategories[$as_sub]|wash}</a>
+    <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span>
+    {/if}<span aria-current="page">{$as_app.title|wash}</span>
 </nav>
 
 <header class="a4-appstore-apphead">
@@ -60,10 +64,12 @@
         <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$as_app.name|wash}</code>
             {if $as_app.url}<a href="{$as_app.url|wash}" target="_blank" rel="noopener noreferrer">{$as_app.source_name|wash}</a>{/if}</p>
         <p class="a4-badges">
-            <span class="a4-tag">{$data.categories[$as_app.category]|wash}</span>
+            <span class="a4-tag">{$data.categories[$as_app.category]|wash}{if $as_sub}: {$data.subcategories[$as_sub]|wash}{/if}</span>
             {if $as_app.type}<span class="a4-tag">{$as_app.type|wash}</span>{/if}
             {foreach $as_app.license as $as_license}<span class="a4-tag">{$as_license|wash}</span>{/foreach}
             {include uri='design:appstore/parts/state.tpl' app=$as_app}
+            {include uri='design:appstore/parts/status.tpl' app=$as_app}
+            <span class="a4-tag">{'Exponential 6'|i18n( 'extension/exp_app_store' )}</span>
             {if $as_app.abandoned}<span class="a4-badge is-bad">{'Abandoned'|i18n( 'extension/exp_app_store' )}</span>{/if}
         </p>
     </div>
@@ -206,5 +212,5 @@
     {/if}
 </aside>
 </div>
-{undef $as_app $as_row $as_parts $as_self}
+{undef $as_app $as_row $as_parts $as_self $as_sub}
 {/if}

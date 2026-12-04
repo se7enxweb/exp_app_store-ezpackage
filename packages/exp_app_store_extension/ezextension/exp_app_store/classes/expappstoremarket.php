@@ -89,6 +89,51 @@ class expAppStoreMarket
     }
 
     /**
+     * An app summary (the shape of expAppStoreSource::summary()) for a package no source lists but a store sells:
+     * from the first store's answer (title, summary, the package's Composer type from the store's registry, price).
+     * null when no store sells it.
+     */
+    public static function catalogueEntry( $package )
+    {
+        $offers = self::offers( $package );
+        if ( !$offers )
+        {
+            return null;
+        }
+        $offer = $offers[0];
+        $app = (array)$offer['app'];
+        $name = strtolower( (string)$package );
+        $description = isset( $app['summary'] ) ? trim( (string)$app['summary'] ) : '';
+        $type = isset( $app['type'] ) ? (string)$app['type'] : '';
+        return array(
+            'name'        => $name,
+            'vendor'      => substr( $name, 0, (int)strpos( $name, '/' ) ),
+            'title'       => isset( $app['title'] ) && $app['title'] !== '' ? (string)$app['title'] : expAppStore::title( $name ),
+            'description' => $description,
+            'type'        => $type,
+            'repository'  => '',
+            'url'         => isset( $offer['page_url'] ) ? (string)$offer['page_url'] : '',
+            'downloads'   => 0,
+            'monthly'     => 0,
+            'favers'      => 0,
+            'abandoned'   => false,
+            'source'      => 'market:' . $offer['store'],
+            'source_name' => parse_url( (string)$offer['store_url'], PHP_URL_HOST ) ?: (string)$offer['store'],
+            'keywords'    => array(),
+            'category'    => expAppStore::category( $name, $description, array(), $type ),
+            'subcategory' => expAppStore::subcategory( $name ),
+            'tint'        => expAppStore::tint( $name ),
+            'latest'      => '',
+            'latest_time' => 0,
+            'downloads_text' => expAppStore::compact( 0 ),
+            'status'      => '',
+            'replaced_by' => '',
+            'paid'        => !empty( $app['paid'] ),
+            'price_text'  => isset( $app['price_text'] ) ? (string)$app['price_text'] : '',
+        );
+    }
+
+    /**
      * The store's checkout for one of its apps, with the address this site is sent back to after payment.
      * @return string|null
      */
@@ -263,12 +308,22 @@ class expAppStoreMarket
         expAppStore::writeJson( expAppStore::runDir() . '/licenses.json', $data );
     }
 
-    /** A GET of a store's JSON, kept [Cache] TTL[market] seconds, a "not sold here" too. */
-    protected static function cachedGet( $url )
+    /**
+     * A GET of a store's JSON, kept [Cache] TTL[market] seconds, a "not sold here" too. A page request never waits for
+     * a store when an answer is kept, however old ([Cache] RequestFetch, as for the sources): the refresh timer, which
+     * asks the stores for every app the store lists, renews it. $refresh asks the store whatever is kept.
+     */
+    protected static function cachedGet( $url, $refresh = false )
     {
         $file = expAppStore::cacheDir() . '/market/' . sha1( $url ) . '.json';
         $cached = expAppStore::readJson( $file );
-        if ( is_array( $cached ) && isset( $cached['time'] ) && time() - (int)$cached['time'] < expAppStore::ttl( 'market' ) )
+        $kept = is_array( $cached ) && isset( $cached['time'] );
+        if ( !$refresh && $kept && time() - (int)$cached['time'] < expAppStore::ttl( 'market' ) )
+        {
+            return $cached['data'];
+        }
+        if ( !$refresh && $kept && self::$transport === null && PHP_SAPI !== 'cli'
+             && (string)expAppStore::setting( 'Cache', 'RequestFetch', 'missing' ) !== 'always' )
         {
             return $cached['data'];
         }

@@ -44,6 +44,8 @@
          more_url=concat( 'appstore/view/categories/(category)/', $as_row.id ) more_text=concat( 'See all'|i18n( 'extension/exp_app_store' ), ' (', $as_row.count, ')' )}
 {/foreach}
 
-{if and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ) )}
+{if and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ), $data.rules_on, $data.errors|count|eq( 0 ) )}
+<div class="a4-empty">{'No app passes the display rules of this App Store yet (Information, Display rules).'|i18n( 'extension/exp_app_store' )}</div>
+{elseif and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ) )}
 <div class="a4-empty">{'No source answered and nothing is cached yet. Check Sources, or run the refresh: php extension/exp_app_store/bin/php/appstore.php refresh'|i18n( 'extension/exp_app_store' )}</div>
 {/if}
