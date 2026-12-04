@@ -20,7 +20,7 @@
   <file name="expappstorelibrary.php" path="/classes" md5sum="2ac811bb3a59a65b4ff6f2937d15422b"/>
   <file name="expappstoremarket.php" path="/classes" md5sum="8b002a209a947ec7dca09dbdeebf780b"/>
   <file name="expappstorenodes.php" path="/classes" md5sum="95b621dd24f5492f5880e8561c0b0460"/>
-  <file name="expappstorepackagistsource.php" path="/classes" md5sum="4d2be9c90d4bad5a8a899a4f32256886"/>
+  <file name="expappstorepackagistsource.php" path="/classes" md5sum="d50454c653069d3d083ad616d3d1dcd4"/>
   <file name="expappstorequeuehandler.php" path="/classes" md5sum="1f5e7cc0104715c62e8bca24867c2d0b"/>
   <file name="expappstorerefresh.php" path="/classes" md5sum="2b3ed9a697b219e6ed1fb07a3668e2d2"/>
   <file name="expappstorerun.php" path="/classes" md5sum="90f9b829a3d3d382bd523ef63b4fa1aa"/>
@@ -70,7 +70,7 @@
   <file name="doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="ARCHITECTURE.md" path="/doc" md5sum="6229fa85daa1cb2d415515544a35a8f4"/>
   <file name="BUYING.md" path="/doc" md5sum="5edd5e6c2146b8a72e5a8cf79c68e13d"/>
-  <file name="CHANGELOG.md" path="/doc" md5sum="963ae4fdbb937a0a8ebc3387955da8ba"/>
+  <file name="CHANGELOG.md" path="/doc" md5sum="a85d36fac972ee55cde534b439a89360"/>
   <file name="COMMAND_LINE.md" path="/doc" md5sum="ea1b6e12a746fee6e42cb2b4bb198a75"/>
   <file name="CONFIGURATION.md" path="/doc" md5sum="e293013ecc93e74fac3af75cab14683e"/>
   <file name="DISPLAY_RULES.md" path="/doc" md5sum="a4945ac81e5f247fda64ff2145bc6394"/>
@@ -81,8 +81,8 @@
   <file name="ger-de" path="/doc" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="DISPLAY_RULES.md" path="/doc/ger-de" md5sum="4aaef14bbdfd7c9f0e7bf27f0f7233d3"/>
   <file name="buyer-guide.md" path="/doc/ger-de" md5sum="1c99a1a242c55c1680bb5bf3024c1390"/>
-  <file name="extension.xml" md5sum="fc6a78f7e2c86c1e5666e0def500aa84"/>
-  <file name="ezinfo.php" md5sum="74aff2c806bdae4d77e7c2eab530754a"/>
+  <file name="extension.xml" md5sum="81b1a0f7febfc1e18decfea05ce9e788"/>
+  <file name="ezinfo.php" md5sum="864f8d574a7c2675f4d92d35fa6dac53"/>
   <file name="modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="appstore" path="/modules" md5sum="d41d8cd98f00b204e9800998ecf8427e" type="dir"/>
   <file name="action.php" path="/modules/appstore" md5sum="6b4c362bff565d630a8af81c38c7eac1"/>
@@ -133,7 +133,7 @@
   <file name="HelpersTest.php" path="/tests/unit" md5sum="e4bb09e4239ff2a68beef5bb470cc41d"/>
   <file name="LibraryAndUpdatesTest.php" path="/tests/unit" md5sum="604abc7dd545c4f1134255694836090a"/>
   <file name="MarketTest.php" path="/tests/unit" md5sum="13019aa0b30e61702d64ffdb074ac30e"/>
-  <file name="PackagistSourceTest.php" path="/tests/unit" md5sum="60a615389e80c5bdeb5f3ab7104584c0"/>
+  <file name="PackagistSourceTest.php" path="/tests/unit" md5sum="faca2219e05a241a8a0cd777f1cb026a"/>
   <file name="RemoveAndAdoptTest.php" path="/tests/unit" md5sum="cdbf182ea498c993cd4c403d2c5a5409"/>
   <file name="RunSpecTest.php" path="/tests/unit" md5sum="f5760debfd4150efffd0cac0053ccab9"/>
   <file name="SortTest.php" path="/tests/unit" md5sum="4fbabc12d8f244f73f8f821f1f580924"/>
