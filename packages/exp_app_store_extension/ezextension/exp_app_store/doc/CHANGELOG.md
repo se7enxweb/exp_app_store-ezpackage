@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.1.10 (2026-12-20)
+
+- Removed: `se7enxweb/sevenx_smarty` from `[DisplayRules] DefaultInstalledPackages[]`. Smarty templates are a kernel
+  feature of Exponential (`lib/smarty` with `smarty/smarty`), and the kernel no longer requires or activates the
+  sevenx_smarty extension, so the store no longer treats it as installed by default.
+
+## 1.1.9 (2026-12-16)
+
+- Added: Apps for phones, desktops and the browser. The source type `apps` (`expAppStoreClientAppsSource`) reads them
+  from a JSON feed (`share/client-apps.json`). It lists the Exponential App with a download per platform (Android,
+  macOS, Windows, Linux, the web) in the new category "Apps for phones, desktops and the web". Their page shows
+  "Get the app" instead of Install, and the installer refuses them. `[DisplayRules] AllowClientApps` (enabled)
+  lets the type `exponential-client-app` through the type gate. See [SOURCES.md](SOURCES.md), "Apps".
+- Added: `se7enxweb/exp_app_connect` on the approved list, in Data > Web services and APIs. It is the extension that
+  prepares a site for the app.
+
+## 1.1.8 (2026-12-05)
+
+- Added: The feature set `appstore` of the Exponential API contract ([app-store-api.md](app-store-api.md), German
+  [ger-de/app-store-api.md](ger-de/app-store-api.md)), on a kernel with the operation catalogue: `appstore.categories`,
+  `appstore.catalogue` (words, category, official status, paid) and `appstore.app` (stable releases with their PHP
+  compatibility, license, offers) for everybody, through the display rules exactly like the store's pages;
+  `appstore.purchases` and `appstore.licenses` (masked, never the full key) for their buyer, every one for
+  `appstore/install`; `appstore.installStatus` (the runs, without their specification) for `appstore/install`.
+  What this site has installed is answered only to `appstore/read`. Read-only: buying and installing stay in the
+  administration. Registered in `settings/rest.ini.append.php`, off until a siteaccess sets
+  `[ApiOperationSettings] EnabledSetList[]=appstore`; on an older kernel nothing changes.
+- Updated: A claimed license records its buyer (`user_id` in `licenses.json`), so the API answers a buyer their own
+  purchases. Licenses claimed before keep no buyer and are seen with `appstore/install` only.
+
 ## 1.1.7 (2026-12-04)
 
 - Updated: an app's page takes its versions and type (with its license, keywords, installer name and latest release)
